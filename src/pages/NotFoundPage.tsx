@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { FiAlertTriangle } from 'react-icons/fi';
 
 export function NotFoundPage() {
   return (
@@ -7,7 +8,7 @@ export function NotFoundPage() {
         <div className="title-bar"><div className="title-bar-text">Xp Desk — Página não encontrada</div></div>
         <div className="window-body">
           <div className="not-found-content">
-            <span aria-hidden="true">⚠</span>
+            <FiAlertTriangle aria-hidden="true" />
             <div>
               <h1>Não encontramos esta página.</h1>
               <p>O endereço pode estar incorreto ou a página ainda não foi criada.</p>

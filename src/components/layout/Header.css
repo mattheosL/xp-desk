@@ -69,8 +69,9 @@
   box-shadow: none;
 }
 
-.logout-button span {
+.logout-button svg {
   margin-left: 5px;
+  vertical-align: -2px;
 }
 
 @media (max-width: 640px) {

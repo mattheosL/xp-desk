@@ -1,4 +1,18 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  FiBarChart2,
+  FiCheckCircle,
+  FiClipboard,
+  FiEdit2,
+  FiFolder,
+  FiHelpCircle,
+  FiInfo,
+  FiKey,
+  FiSettings,
+  FiStar,
+  FiUser,
+  FiUsers,
+} from "react-icons/fi";
 import { useAuth } from "../hooks/useAuth";
 import { writeSession } from "../utils/storage";
 import "./Profile.css";
@@ -162,9 +176,7 @@ export function Profile() {
       <div className="profile-window">
         <header className="profile-header">
           <div className="profile-header-icon">
-            <span className="header-emoji" aria-hidden="true">
-              👥
-            </span>
+            <FiUsers className="header-icon" aria-hidden="true" />
           </div>
 
           <div>
@@ -177,7 +189,7 @@ export function Profile() {
             type="button"
             onClick={() => setShowHelp(!showHelp)}
           >
-            ❔ Ajuda
+            <FiHelpCircle aria-hidden="true" /> Ajuda
           </button>
         </header>
 
@@ -210,7 +222,7 @@ export function Profile() {
               <div className="profile-columns">
                 <section className="profile-panel">
                   <div className="panel-title">
-                    <span>👤</span>
+                    <FiUser aria-hidden="true" />
                     Informações do Usuário
                   </div>
 
@@ -263,10 +275,10 @@ export function Profile() {
                         />
 
                         <label>Tipo de Conta:</label>
-                        <div className="account-type">👤 Usuário</div>
+                        <div className="account-type"><FiUser aria-hidden="true" /> Usuário</div>
 
                         <strong>Membro desde:</strong>
-                        <div className="member-date">📅 01/01/2024</div>
+                        <div className="member-date">Membro desde 01/01/2024</div>
 
                         {profileMessage.text && (
                           <p
@@ -294,7 +306,7 @@ export function Profile() {
 
                 <section className="profile-panel">
                   <div className="panel-title">
-                    <span>⭐</span>
+                    <FiStar aria-hidden="true" />
                     Ações
                   </div>
 
@@ -308,7 +320,7 @@ export function Profile() {
                           setProfileMessage({ text: "", type: "" });
                         }}
                       >
-                        ✏️ {editing ? "Cancelar edição" : "Editar Perfil"}
+                        <FiEdit2 aria-hidden="true" /> {editing ? "Cancelar edição" : "Editar Perfil"}
                       </button>
                       <p>Atualize suas informações pessoais.</p>
                     </div>
@@ -322,7 +334,7 @@ export function Profile() {
                           setPasswordMessage({ text: "", type: "" });
                         }}
                       >
-                        🔑 Alterar Senha
+                        <FiKey aria-hidden="true" /> Alterar Senha
                       </button>
                       <p>Defina uma nova senha para sua conta.</p>
                     </div>
@@ -332,7 +344,7 @@ export function Profile() {
                         className="action-button"
                         onClick={() => setActiveTab("settings")}
                       >
-                        ⚙️ Configurações
+                        <FiSettings aria-hidden="true" /> Configurações
                       </button>
                       <p>Personalize suas preferências.</p>
                     </div>
@@ -343,7 +355,7 @@ export function Profile() {
               {showPasswordForm && (
                 <section className="profile-panel password-panel">
                   <div className="panel-title">
-                    <span>🔑</span>
+                    <FiKey aria-hidden="true" />
                     Alterar Senha
                   </div>
 
@@ -390,12 +402,12 @@ export function Profile() {
 
               <section className="profile-panel account-panel">
                 <div className="panel-title">
-                  <span>ℹ️</span>
+                  <FiInfo aria-hidden="true" />
                   Sobre sua conta
                 </div>
 
                 <div className="account-description">
-                  <span>🔵</span>
+                  <FiCheckCircle aria-hidden="true" />
                   <p>
                     Sua conta possui acesso ao Kanban Desk com permissões de
                     usuário padrão.
@@ -407,27 +419,27 @@ export function Profile() {
 
               <section className="profile-panel statistics-panel">
                 <div className="panel-title">
-                  <span>📊</span>
+                  <FiBarChart2 aria-hidden="true" />
                   Estatísticas
                 </div>
 
                 <div className="statistics-grid">
                   <div className="statistic">
-                    <span>📁</span>
+                    <FiFolder aria-hidden="true" />
                     <div>
                       <p>Projetos</p>
                     </div>
                   </div>
 
                   <div className="statistic">
-                    <span>📋</span>
+                    <FiClipboard aria-hidden="true" />
                     <div>
                       <p>Tarefas</p>
                     </div>
                   </div>
 
                   <div className="statistic">
-                    <span>✅</span>
+                    <FiCheckCircle aria-hidden="true" />
                     <div>
                       <p>Concluídas</p>
                     </div>
@@ -438,7 +450,7 @@ export function Profile() {
           ) : (
             <section className="profile-panel settings-panel">
               <div className="panel-title">
-                <span>⚙️</span>
+                <FiSettings aria-hidden="true" />
                 Preferências da Conta
               </div>
 

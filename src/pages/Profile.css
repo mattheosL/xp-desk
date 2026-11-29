@@ -32,6 +32,12 @@
   font-size: 64px;
 }
 
+.header-icon {
+  width: 64px;
+  height: 64px;
+  color: #1a56ab;
+}
+
 .profile-header h1 {
   margin: 0 0 5px;
   color: #123c7c;
@@ -134,6 +140,12 @@
   font-size: 25px;
 }
 
+.panel-title > svg {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+}
+
 .user-information {
   padding: 16px;
   display: grid;
@@ -221,6 +233,12 @@
   font-size: 15px;
 }
 
+.account-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .user-details strong {
   margin-top: 4px;
 }
@@ -264,6 +282,13 @@
   font-size: 40px;
 }
 
+.account-description > svg {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  color: #1760d5;
+}
+
 .account-description p {
   margin: 0;
   line-height: 1.7;
@@ -291,6 +316,12 @@
 
 .statistic > span {
   font-size: 42px;
+}
+
+.statistic > svg {
+  width: 42px;
+  height: 42px;
+  color: #1760d5;
 }
 
 .statistic p {

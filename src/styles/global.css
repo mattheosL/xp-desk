@@ -987,6 +987,13 @@ a:hover {
   font-size: 28px;
 }
 
+.not-found-content > svg {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  color: #d49a2e;
+}
+
 .not-found-content h1 {
   margin: 0 0 5px;
   color: #26496c;

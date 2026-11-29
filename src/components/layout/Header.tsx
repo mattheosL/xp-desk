@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { FiLogOut } from 'react-icons/fi';
 import { useAuth } from '../../hooks/useAuth';
 import type { AuthUser } from '../../types/user';
 import { Brand } from './Brand';
@@ -27,7 +28,7 @@ export function Header({ user }: HeaderProps) {
           <span className="user-name">{user?.username}</span>
         </div>
         <button type="button" className="logout-button" onClick={handleLogout}>
-          Sair<span aria-hidden="true">↗</span>
+          Sair<FiLogOut aria-hidden="true" />
         </button>
       </div>
     </header>
