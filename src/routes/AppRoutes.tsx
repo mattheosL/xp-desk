@@ -31,6 +31,7 @@ export function AppRoutes() {
           <Route index element={<Dashboard />} />
           <Route path="projetos" element={<Projects />} />
           <Route path="projetos/:projectId" element={<ProjectDetails />} />
+          <Route path="projetos/:projectId/quadros/:boardId" element={<ProjectDetails />} />
           <Route path="perfil" element={<Profile />} />
         </Route>
       </Route>

@@ -1,18 +1,104 @@
+import { DndContext, type DragEndEvent } from '@dnd-kit/core';
+import { useBoard } from '../../hooks/useBoard';
 import { Column } from './Column';
-import type { Board } from '../../types/board';
 import type { Task } from '../../types/task';
+import './Board.css';
 
 interface BoardProps {
-  board: Board;
+  boardOptions?: { id: string; name: string }[];
+  onBoardChange?: (id: string) => void;
   onTaskClick?: (task: Task) => void;
 }
 
-export function Board({ board, onTaskClick }: BoardProps) {
+export function Board({ onTaskClick, boardOptions = [], onBoardChange }: BoardProps) {
+  const { board, columns, moveTask, loadBoard } = useBoard();
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return;
+
+    const activeId = String(active.id);
+    const targetId = String(over.id);
+
+    if (!activeId.startsWith('task-')) return;
+
+    const taskId = activeId.slice(5);
+
+    const source = columns.find(column =>
+      column.tasks.some(task => task.id === taskId)
+    );
+
+    if (!source) return;
+
+    const target = columns.find(column =>
+      targetId === `column-${column.id}` ||
+      column.tasks.some(task => targetId === `task-${task.id}`)
+    );
+
+    if (!target) return;
+
+    const targetIndex = target.tasks.findIndex(
+      task => targetId === `task-${task.id}`
+    );
+
+    const position = targetIndex === -1
+      ? target.tasks.length
+      : targetIndex;
+
+    // TODO: persistir a movimentação quando a API disponibilizar o endpoint.
+    moveTask(taskId, source.id, target.id, position);
+  }
+
+  if (!board) return null;
+
   return (
-    <div className="page-stack">
-      {board.columns.map((column) => (
-        <Column key={column.id} column={column} onTaskClick={onTaskClick} />
-      ))}
-    </div>
+    <DndContext onDragEnd={handleDragEnd}>
+      <section className="kanban-board" aria-label={`Quadro ${board.name}`}>
+        <header className="kanban-board-heading">
+          <div className="kanban-toolbar">
+            <button type="button" disabled title="Aguardando integração do formulário de cards">
+              <span aria-hidden="true">📑</span> Novo Card
+            </button>
+
+            <button type="button" disabled title="Aguardando integração do modal de colunas">
+              <span aria-hidden="true">📋</span> Coluna
+            </button>
+
+            <button type="button" disabled title="Configurações ainda não implementadas">
+              <span aria-hidden="true">⚙️</span> Configurações
+            </button>
+          </div>
+
+          <div className="kanban-toolbar">
+            <select
+              aria-label="Selecionar quadro"
+              value={board.id}
+              onChange={event => onBoardChange?.(event.target.value)}
+            >
+              {[
+                ...boardOptions.filter(item => item.id !== board.id),
+                { id: board.id, name: board.name }
+              ].map(item => (
+                <option key={item.id} value={item.id}>{item.name}</option>
+              ))}
+            </select>
+
+            <button type="button" onClick={() => void loadBoard(board.id)} aria-label="Atualizar quadro">↻</button>
+          </div>
+        </header>
+
+        <div className="kanban-board-columns" tabIndex={0} aria-label="Colunas do quadro">
+          {columns.map(column => (
+            <div
+              className={`kanban-column-slot${/conclu|done|finaliz/i.test(column.name) ? ' kanban-column-done' : ''}`}
+              key={column.id}
+            >
+              <Column column={column} onTaskClick={onTaskClick} />
+            </div>
+          ))}
+
+          {!columns.length && <p className="kanban-board-empty">Nenhuma coluna cadastrada.</p>}
+        </div>
+      </section>
+    </DndContext>
   );
 }
