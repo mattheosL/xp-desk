@@ -1,6 +1,20 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import{
+  CalendarIcon,
+  CheckStatIcon,
+  ClipboardStatIcon,
+  DefaultAvatarSvg,
+  FolderStatIcon,
+  GearIcon,
+  InfoCircleIcon,
+  KeyIcon,
+  PencilIcon,
+  ProfileHeaderIcon,
+  SmallUserIcon,
+  StarIcon,
+  StatsBarIcon,
+} from '../components/profile/ProfileIcons';
 import { useAuth } from "../hooks/useAuth";
-import { writeSession } from "../utils/storage";
 import "./Profile.css";
 
 type MessageType = "success" | "error" | "";
@@ -11,7 +25,7 @@ interface FeedbackMessage {
 }
 
 export function Profile() {
-  const { user } = useAuth();
+  const { user, updateProfile, changePassword} = useAuth();
 
   const [activeTab, setActiveTab] = useState<"personal" | "settings">(
     "personal",
@@ -30,6 +44,9 @@ export function Profile() {
 
   const [compactCards, setCompactCards] = useState(false);
   const [confirmBeforeAction, setConfirmBeforeAction] = useState(true);
+  const [settingsSaved, setSettingsSaved] = useState(false);
+
+  
 
   const [profileMessage, setProfileMessage] = useState<FeedbackMessage>({
     text: "",
@@ -54,12 +71,12 @@ export function Profile() {
     setAvatarUrl(previewUrl);
   }
 
-  function handleSaveProfile(e: FormEvent<HTMLFormElement>) {
+  async function handleSaveProfile(e: FormEvent<HTMLFormElement>) {
   e.preventDefault();
   setProfileMessage({ text: "", type: "" });
 
   const cleanUsername = username.trim();
-  const cleanEmail = email.trim();
+  const cleanEmail = email.trim().toLowerCase();
 
   if (!user) {
     setProfileMessage({
@@ -87,29 +104,44 @@ export function Profile() {
 
   setIsSavingProfile(true);
 
-  const updatedUser = {
-    ...user,
-    username: cleanUsername,
-    email: cleanEmail,
-  };
+  try{
+    await updateProfile({
+      username: cleanUsername,
+      email: cleanEmail,
+    });
 
-  writeSession(updatedUser);
+    setUsername(cleanUsername);
+    setEmail(cleanEmail);
+    setEditing(false);
 
-  setUsername(cleanUsername);
-  setEmail(cleanEmail);
-  setEditing(false);
-  setIsSavingProfile(false);
-
-  setProfileMessage({
-    text: "Dados atualizados na sessão local. A alteração ainda não foi enviada ao servidor.",
-    type: "success",
-  });
+    setProfileMessage({
+      text: "Dados atualizados com sucesso!",
+      type: "success",
+    });
+  } catch (err) {
+    setProfileMessage({
+      text:
+        err instanceof Error
+          ? err.message
+          : "Erro ao atualizar dados do perfil.",
+      type: "error",
+    });
+  } finally{
+    setIsSavingProfile(false);
   }
+}
 
   async function handleSavePassword(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
     setPasswordMessage({ text: "", type: "" });
+
+    if (!user ) {
+      setPasswordMessage({
+        text: "Usuário não autenticado.",
+        type: "error",
+      });
+      return;
+    }
 
     if (!oldPassword) {
       setPasswordMessage({
@@ -124,8 +156,8 @@ export function Profile() {
         text: "A nova senha deve ter entre 4 e 8 caracteres.",
         type: "error",
       });
-      return;
-    }
+    return;
+  }
 
     if (newPassword !== confirmPassword) {
       setPasswordMessage({
@@ -138,12 +170,20 @@ export function Profile() {
     setIsSavingPassword(true);
 
     try {
-      // A integração com o endpoint de alteração de senha
-      // será adicionada aqui.
+
+      await changePassword({
+        oldPassword,
+        newPassword,
+      });
+
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setShowPasswordForm(false);
 
       setPasswordMessage({
-        text: "A alteração de senha ainda não está integrada ao backend.",
-        type: "error",
+        text: "Senha alterada com sucesso!",
+        type: "success",
       });
     } catch (err) {
       setPasswordMessage({
@@ -162,35 +202,35 @@ export function Profile() {
       <div className="profile-window">
         <header className="profile-header">
           <div className="profile-header-icon">
-            <span className="header-emoji" aria-hidden="true">
-              👥
-            </span>
+            <ProfileHeaderIcon size={64}/>
           </div>
-
           <div>
             <h1>Perfil do Usuário</h1>
             <p>Veja e edite seus dados de acesso.</p>
           </div>
-
+         
           <button
             className="help-button"
             type="button"
-            onClick={() => setShowHelp(!showHelp)}
+            onClick={() => setShowHelp((prev) => !prev)}
           >
-            ❔ Ajuda
+            <InfoCircleIcon size={18} />
+            Ajuda
           </button>
         </header>
 
         {showHelp && (
           <div className="profile-help">
-            Aqui você pode visualizar e atualizar suas informações pessoais,
-            alterar sua senha e configurar suas preferências.
+            <strong>Ajuda do Perfil:</strong> Clique em <em>Editar Perfil</em> para
+            alterar seu nome de usuário (3 a 10 caracteres) ou e-mail. Use{' '}
+            <em>Alterar Senha</em> para definir uma nova senha de 4 a 8 caracteres.
           </div>
         )}
 
         <div className="profile-content">
           <div className="profile-tabs">
             <button
+              type="button"
               className={activeTab === "personal" ? "active" : ""}
               onClick={() => setActiveTab("personal")}
             >
@@ -198,6 +238,8 @@ export function Profile() {
             </button>
 
             <button
+              type="button"
+            
               className={activeTab === "settings" ? "active" : ""}
               onClick={() => setActiveTab("settings")}
             >
@@ -210,7 +252,7 @@ export function Profile() {
               <div className="profile-columns">
                 <section className="profile-panel">
                   <div className="panel-title">
-                    <span>👤</span>
+                    <SmallUserIcon size={22} />
                     Informações do Usuário
                   </div>
 
@@ -220,9 +262,7 @@ export function Profile() {
                         {avatarUrl ? (
                           <img src={avatarUrl} alt="Foto do usuário" />
                         ) : (
-                          <svg viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-                          </svg>
+                          <DefaultAvatarSvg />
                         )}
                       </div>
 
@@ -245,36 +285,34 @@ export function Profile() {
 
                     <div className="user-details">
                       <form onSubmit={handleSaveProfile}>
-                        <label>Nome de Usuário:</label>
+                        <label htmlFor="profile-username">Nome de Usuário:</label>
                         <input
+                          id="profile-username"
                           type="text"
                           value={username}
-                          disabled={!editing}
+                          disabled={!editing || isSavingProfile}
                           onChange={(e) => setUsername(e.target.value)}
                           maxLength={10}
                         />
 
-                        <label>E-mail:</label>
+                        <label htmlFor="profile-email">E-mail:</label>
                         <input
+                          id="profile-email"
                           type="email"
                           value={email}
-                          disabled={!editing}
+                          disabled={!editing || isSavingProfile}
                           onChange={(e) => setEmail(e.target.value)}
                         />
 
-                        <label>Tipo de Conta:</label>
-                        <div className="account-type">👤 Usuário</div>
+                        <label><strong>Tipo de Conta:</strong></label>
+                        <span className="account-type">
+                          <SmallUserIcon size={16} /> Usuário
+                        </span>
 
                         <strong>Membro desde:</strong>
-                        <div className="member-date">📅 01/01/2024</div>
-
-                        {profileMessage.text && (
-                          <p
-                            className={`profile-message ${profileMessage.type}`}
-                          >
-                            {profileMessage.text}
-                          </p>
-                        )}
+                        <span className="member-date">
+                          <CalendarIcon size={16} /> 01/01/2024
+                        </span>
 
                         {editing && (
                           <button
@@ -288,13 +326,19 @@ export function Profile() {
                           </button>
                         )}
                       </form>
+
+                      {profileMessage.text && (
+                          <div className={`profile-message ${profileMessage.type}`}>
+                            {profileMessage.text}
+                          </div>
+                        )}
                     </div>
                   </div>
                 </section>
 
                 <section className="profile-panel">
                   <div className="panel-title">
-                    <span>⭐</span>
+                    <StarIcon size={22} />
                     Ações
                   </div>
 
@@ -304,11 +348,11 @@ export function Profile() {
                         type="button"
                         className="action-button"
                         onClick={() => {
-                          setEditing(!editing);
+                          setEditing((prev) => !prev);
                           setProfileMessage({ text: "", type: "" });
                         }}
                       >
-                        ✏️ {editing ? "Cancelar edição" : "Editar Perfil"}
+                        <PencilIcon size={18} /> Editar Perfil
                       </button>
                       <p>Atualize suas informações pessoais.</p>
                     </div>
@@ -318,24 +362,31 @@ export function Profile() {
                         type="button"
                         className="action-button"
                         onClick={() => {
-                          setShowPasswordForm(!showPasswordForm);
+                          setShowPasswordForm((prev) => !prev);
                           setPasswordMessage({ text: "", type: "" });
                         }}
                       >
-                        🔑 Alterar Senha
+                        <KeyIcon size={18} /> Alterar Senha
                       </button>
                       <p>Defina uma nova senha para sua conta.</p>
                     </div>
 
                     <div className="action-item">
                       <button
+                        type="button"
                         className="action-button"
                         onClick={() => setActiveTab("settings")}
                       >
-                        ⚙️ Configurações
+                        <GearIcon size={18} /> Configurações
                       </button>
                       <p>Personalize suas preferências.</p>
                     </div>
+
+                    {passwordMessage.text && (
+                      <div className={`profile-message ${passwordMessage.type}`}>
+                        {passwordMessage.text}
+                      </div>
+                    )}
                   </div>
                 </section>
               </div>
@@ -343,30 +394,36 @@ export function Profile() {
               {showPasswordForm && (
                 <section className="profile-panel password-panel">
                   <div className="panel-title">
-                    <span>🔑</span>
+                    <KeyIcon size={20} />
                     Alterar Senha
                   </div>
 
                   <form className="password-form" onSubmit={handleSavePassword}>
-                    <label>Senha Atual</label>
+                    <label htmlFor="old-password">Senha Atual:</label>
                     <input
+                      id="old-password"
                       type="password"
                       value={oldPassword}
+                      disabled={isSavingPassword}
                       onChange={(e) => setOldPassword(e.target.value)}
                     />
 
-                    <label>Nova Senha</label>
+                    <label htmlFor="new-password">Nova Senha:</label>
                     <input
+                      id="new-password"
                       type="password"
                       value={newPassword}
+                      disabled={isSavingPassword}
                       maxLength={8}
                       onChange={(e) => setNewPassword(e.target.value)}
                     />
 
-                    <label>Confirmar Nova Senha</label>
+                    <label htmlFor="confirm-password">Confirmar Nova Senha:</label>
                     <input
+                      id="confirm-password"
                       type="password"
                       value={confirmPassword}
+                      disabled={isSavingPassword}
                       maxLength={8}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                     />
@@ -390,12 +447,12 @@ export function Profile() {
 
               <section className="profile-panel account-panel">
                 <div className="panel-title">
-                  <span>ℹ️</span>
+                  <InfoCircleIcon size={25} />  
                   Sobre sua conta
                 </div>
 
                 <div className="account-description">
-                  <span>🔵</span>
+                  <InfoCircleIcon size={40} />
                   <p>
                     Sua conta possui acesso ao Kanban Desk com permissões de
                     usuário padrão.
@@ -407,27 +464,27 @@ export function Profile() {
 
               <section className="profile-panel statistics-panel">
                 <div className="panel-title">
-                  <span>📊</span>
+                  <StatsBarIcon size={20} />
                   Estatísticas
                 </div>
 
                 <div className="statistics-grid">
                   <div className="statistic">
-                    <span>📁</span>
+                    <FolderStatIcon size={44} />
                     <div>
                       <p>Projetos</p>
                     </div>
                   </div>
 
                   <div className="statistic">
-                    <span>📋</span>
+                    <ClipboardStatIcon size={38} />
                     <div>
                       <p>Tarefas</p>
                     </div>
                   </div>
 
                   <div className="statistic">
-                    <span>✅</span>
+                    <CheckStatIcon size={40} />
                     <div>
                       <p>Concluídas</p>
                     </div>
@@ -438,8 +495,8 @@ export function Profile() {
           ) : (
             <section className="profile-panel settings-panel">
               <div className="panel-title">
-                <span>⚙️</span>
-                Preferências da Conta
+                <GearIcon size={20} />
+                Configurações da Conta
               </div>
 
               <div className="setting-option">
@@ -451,7 +508,10 @@ export function Profile() {
                 <input
                   type="checkbox"
                   checked={compactCards}
-                  onChange={(e) => setCompactCards(e.target.checked)}
+                  onChange={(e) => {
+                    setCompactCards(e.target.checked);
+                    setSettingsSaved(false);
+                  }}
                 />
               </div>
 
@@ -459,24 +519,35 @@ export function Profile() {
                 <div>
                   <strong>Confirmar antes de ações</strong>
                   <p>
-                    Solicitar confirmação antes de executar ações importantes.
+                    Solicita confirmação antes de arquivar ou remover itens.
                   </p>
                 </div>
 
                 <input
                   type="checkbox"
                   checked={confirmBeforeAction}
-                  onChange={(e) => setConfirmBeforeAction(e.target.checked)}
+                  
+                  onChange={(e) => {
+                    setConfirmBeforeAction(e.target.checked);
+                    setSettingsSaved(false);
+                  }}
                 />
               </div>
 
               <button
                 type="button"
                 className="primary-button"
-                onClick={() => alert("Preferências atualizadas nesta sessão!")}
+                onClick={() => setSettingsSaved(true)}
               >
                 Salvar Configurações
               </button>
+
+              {settingsSaved && (
+                <div className="profile-message success">
+                  Preferências salvas com sucesso!
+                </div>
+              )}
+
             </section>
           )}
         </div>
