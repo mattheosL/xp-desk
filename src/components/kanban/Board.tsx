@@ -2,15 +2,17 @@ import { DndContext, type DragEndEvent } from '@dnd-kit/core';
 import { useBoard } from '../../hooks/useBoard';
 import { Column } from './Column';
 import type { Task } from '../../types/task';
-import './Board.css';
+import '../../css/Board.css';
 
 interface BoardProps {
   boardOptions?: { id: string; name: string }[];
   onBoardChange?: (id: string) => void;
   onTaskClick?: (task: Task) => void;
+  /** Abre o TaskModal em modo "criar" (Membro 4). Sem coluna = primeira coluna. */
+  onCreateTask?: (columnId?: string) => void;
 }
 
-export function Board({ onTaskClick, boardOptions = [], onBoardChange }: BoardProps) {
+export function Board({ onTaskClick, onCreateTask, boardOptions = [], onBoardChange }: BoardProps) {
   const { board, columns, moveTask, loadBoard } = useBoard();
 
   function handleDragEnd({ active, over }: DragEndEvent) {
@@ -55,7 +57,12 @@ export function Board({ onTaskClick, boardOptions = [], onBoardChange }: BoardPr
       <section className="kanban-board" aria-label={`Quadro ${board.name}`}>
         <header className="kanban-board-heading">
           <div className="kanban-toolbar">
-            <button type="button" disabled title="Aguardando integração do formulário de cards">
+            <button
+              type="button"
+              disabled={!onCreateTask || !columns.length}
+              onClick={() => onCreateTask?.()}
+              title={columns.length ? 'Criar um novo card' : 'Crie uma coluna antes de adicionar cards'}
+            >
               <span aria-hidden="true">📑</span> Novo Card
             </button>
 
@@ -92,7 +99,7 @@ export function Board({ onTaskClick, boardOptions = [], onBoardChange }: BoardPr
               className={`kanban-column-slot${/conclu|done|finaliz/i.test(column.name) ? ' kanban-column-done' : ''}`}
               key={column.id}
             >
-              <Column column={column} onTaskClick={onTaskClick} />
+              <Column column={column} onTaskClick={onTaskClick} onCreateTask={onCreateTask} />
             </div>
           ))}
 

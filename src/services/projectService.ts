@@ -23,7 +23,8 @@ const base = '/api/v1/projects';
 async function allPages<T>(path: string): Promise<T[]> {
   const result: T[] = [];
   for (let page = 0; ; page++) {
-    const items = await projectRequest<T[]>(`${path}?page=${page}&size=100`);
+    const separator = path.includes('?') ? '&' : '?';
+    const items = await projectRequest<T[]>(`${path}${separator}page=${page}&size=100`);
     result.push(...items);
     if (items.length < 100)
       return result;
@@ -42,11 +43,13 @@ export async function getProjectById(id: string): Promise<Project> {
 }
 
 export async function listArchivedProjects(): Promise<Project[]> {
+  // O backend exige ?userId= neste endpoint (além do header X-User-Id).
+  const userId = readSession()?.id ?? '';
   const items = await allPages<{
     id: string;
     name: string;
     archivedAt: string;
-  }>(`${base}/archived`);
+  }>(`${base}/archived?userId=${encodeURIComponent(userId)}`);
   return Promise.all(items.map(async (item) => ({ ...await getProjectById(item.id), ...item })));
 }
 

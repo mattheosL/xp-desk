@@ -13,7 +13,7 @@ import {
 } from '../services/projectService';
 
 import type { Project } from '../types/project';
-import '../styles/projects.css';
+import '../css/projects.css';
 
 function dateLabel(value?: string | null) {
   return value ? new Date(value).toLocaleDateString('pt-BR') : '—';

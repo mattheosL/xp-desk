@@ -17,7 +17,7 @@ import { API_BASE_URL, API_HOST_LABEL } from '../services/api';
 import type { ProjectMember, ProjectRole } from '../types/project';
 import { formatRelative } from '../utils/relativeTime';
 
-import './Dashboard.css';
+import '../css/Dashboard.css';
 
 const TEAM_PREVIEW = 3;
 

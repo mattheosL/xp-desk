@@ -1,19 +1,31 @@
 import type { AuthResponse, AuthUser, ChangePasswordInput, UpdateUserInput } from '../types/user';
-import { request } from './api';
+import { ApiError, request } from './api';
 
-
+// O backend ainda não tem autenticação: o "login simulado" busca o usuário
+// pelo e-mail (GET /api/v1/users/search) e o id dele vira o header X-User-Id.
+// A senha NÃO é conferida pelo backend.
 export async function loginUser(input: {
   email: string;
   password: string;
 }): Promise<AuthResponse> {
-  const data = await request<AuthResponse>(
-    '/api/v1/auth/login',
-    { method: 'POST', body: JSON.stringify(input) },
-    false,
-  );
+  // Remove "mailto:" de e-mails colados a partir de links.
+  const email = input.email.trim().replace(/^mailto:/i, '');
+  let data: AuthResponse;
+  try {
+    data = await request<AuthResponse>(
+      `/api/v1/users/search?email=${encodeURIComponent(email)}`,
+      { method: 'GET' },
+      false,
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      throw new ApiError('E-mail não cadastrado.', 404);
+    }
+    throw error;
+  }
 
-  if (!data?.id || !data.accessToken) {
-    throw new Error('O backend autenticou, mas não devolveu os dados esperados.');
+  if (!data?.id) {
+    throw new Error('O backend não devolveu os dados do usuário.');
   }
 
   return data;

@@ -36,15 +36,26 @@ export interface Task {
 // Inputs para criação e atualização via API
 // ---------------------------------------------------------------------------
 
-/** Campos básicos enviados em POST /api/v1/tasks */
-export interface CreateTaskInput {
+/**
+ * Campos do card que a API documentada ainda não recebe.
+ * São mantidos só no estado do BoardContext (ver TODOs lá).
+ */
+export interface TaskLocalFields {
+  priority?: TaskPriority;
+  assignee?: string | null;
+  dueDate?: string | null;
+  checklist?: SubTask[];
+}
+
+/** Campos básicos enviados em POST /api/v1/tasks (+ campos locais opcionais) */
+export interface CreateTaskInput extends TaskLocalFields {
   title: string;
   description: string;
   taskGroupId: string;
 }
 
-/** Campos aceitos por PUT /api/v1/tasks/{id} */
-export interface UpdateTaskInput {
+/** Campos aceitos por PUT /api/v1/tasks/{id} (+ campos locais opcionais) */
+export interface UpdateTaskInput extends TaskLocalFields {
   title: string;
   description: string;
 }

@@ -1,0 +1,164 @@
+/* ---------------------------------------------------------------------------
+   Componentes base (Membro 4): Modal, Button, Input/TextArea/Select
+   --------------------------------------------------------------------------- */
+
+/* Modal */
+
+.xp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #142d5566;
+}
+
+.xp-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100vh - 40px);
+  box-shadow: 0 10px 35px #142d5566;
+}
+
+.xp-modal:focus {
+  outline: none;
+}
+
+.xp-modal-sm { max-width: 380px; }
+.xp-modal-md { max-width: 520px; }
+.xp-modal-lg { max-width: 680px; }
+.xp-modal-xl { max-width: 900px; }
+
+.xp-modal .title-bar-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+  font: 12px Tahoma, Arial, sans-serif;
+  color: #203b59;
+}
+
+.xp-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid #d6d2c2;
+}
+
+/* Button */
+
+.xp-btn {
+  min-width: 75px;
+  min-height: 25px;
+  font: 12px Tahoma, Arial, sans-serif;
+}
+
+.xp-btn.primary-action {
+  width: auto;
+  min-height: 25px;
+  margin-top: 0;
+  padding: 0 14px;
+}
+
+.xp-btn-block,
+.xp-btn.primary-action.xp-btn-block {
+  width: 100%;
+  min-height: 35px;
+}
+
+.xp-btn-with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 3px 14px;
+}
+
+.xp-btn-icon {
+  display: inline-flex;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.xp-btn-danger {
+  color: #9c2b22;
+}
+
+.xp-btn-danger:hover:not(:disabled) {
+  color: #fff;
+  background: linear-gradient(#ff7b6b, #d83a2c);
+}
+
+/* Campos */
+
+.xp-field textarea,
+.xp-field select {
+  width: 100%;
+  padding: 6px 9px;
+  box-sizing: border-box;
+  color: #203b59;
+  font: 12px Tahoma, Arial, sans-serif;
+}
+
+.xp-field select {
+  min-height: 31px;
+  padding: 4px 6px;
+}
+
+.xp-field textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.xp-field-prefixed {
+  position: relative;
+  display: block;
+}
+
+.xp-field-prefix {
+  position: absolute;
+  top: 50%;
+  left: 7px;
+  display: inline-flex;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.xp-field-prefixed select {
+  padding-left: 30px;
+}
+
+.xp-field-required {
+  color: #c0392b;
+}
+
+.xp-field-invalid input,
+.xp-field-invalid textarea,
+.xp-field-invalid select {
+  border-color: #d0574b;
+  background: #fff8f7;
+}
+
+.xp-field-error {
+  color: #b0342a;
+  font-size: 10px;
+}
+
+.xp-field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}

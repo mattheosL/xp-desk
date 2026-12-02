@@ -1,10 +1,4 @@
-import {
-  readAccessToken,
-  readRefreshToken,
-  writeAccessToken,
-  writeRefreshToken,
-  clearSession,
-} from '../utils/storage';
+import { readSession, clearSession } from '../utils/storage';
 
 export class ApiError extends Error {
   constructor(
@@ -52,44 +46,6 @@ function messageFromBody(body: string, status: number): string {
 }
 
 
-let refreshPromise: Promise<string> | null = null;
-
-async function refreshAccessToken(): Promise<string> {
-  const refreshToken = readRefreshToken();
-  if (!refreshToken) {
-    throw new ApiError('Sessão expirada. Faça login novamente.', 401);
-  }
-
-  const response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
-  });
-
-  if (!response.ok) {
-    clearSession();
-    throw new ApiError('Sessão expirada. Faça login novamente.', 401);
-  }
-
-  const data = (await response.json()) as {
-    accessToken: string;
-    refreshToken: string;
-  };
-
-  writeAccessToken(data.accessToken);
-  writeRefreshToken(data.refreshToken);
-  return data.accessToken;
-}
-
-function refreshOnce(): Promise<string> {
-  if (!refreshPromise) {
-    refreshPromise = refreshAccessToken().finally(() => {
-      refreshPromise = null;
-    });
-  }
-  return refreshPromise;
-}
-
 export async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -101,9 +57,10 @@ export async function request<T>(
   }
 
   if (auth) {
-    const token = readAccessToken();
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
+    // O backend identifica o usuário pelo header X-User-Id (não há JWT).
+    const user = readSession();
+    if (user && !headers.has('X-User-Id')) {
+      headers.set('X-User-Id', user.id);
     }
   }
 
@@ -117,16 +74,10 @@ export async function request<T>(
     );
   }
 
-  if (response.status === 401 && auth && readRefreshToken()) {
-    try {
-      const newToken = await refreshOnce();
-      headers.set('Authorization', `Bearer ${newToken}`);
-      response = await fetch(`${API_URL}${path}`, { ...options, headers });
-    } catch {
-      clearSession();
-      window.dispatchEvent(new CustomEvent('auth:expired'));
-      throw new ApiError('Sessão expirada. Faça login novamente.', 401);
-    }
+  if (response.status === 401 && auth) {
+    clearSession();
+    window.dispatchEvent(new CustomEvent('auth:expired'));
+    throw new ApiError('Sessão expirada. Faça login novamente.', 401);
   }
 
   if (!response.ok) {
@@ -142,7 +93,8 @@ export async function request<T>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? '/api/v1';
+// VITE_API_URL é só o host (ex.: http://localhost:8080); o prefixo /api/v1 vem aqui.
+export const API_BASE_URL: string = `${API_URL}/api/v1`;
 
 export const API_HOST_LABEL: string = import.meta.env.VITE_API_HOST ?? 'localhost:8080';
 

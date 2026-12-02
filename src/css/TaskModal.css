@@ -1,0 +1,374 @@
+/* ---------------------------------------------------------------------------
+   TaskModal + Checklist + extras do TaskCard (Membro 4)
+   --------------------------------------------------------------------------- */
+
+.xp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.xp-muted {
+  color: #7a8796;
+}
+
+.xp-icon-ok {
+  color: #2e9a3d;
+  font-weight: 700;
+}
+
+.xp-icon-cancel {
+  color: #d83a2c;
+  font-weight: 700;
+}
+
+/* ---- Detalhes do Card (imagens 4 e 5) ---------------------------------- */
+
+.xp-task-view {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+/* Painel "Ações" */
+
+.xp-task-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px 10px;
+  overflow: hidden;
+  border: 1px solid #7f9db9;
+  border-radius: 4px;
+  background: #eef3fa;
+}
+
+.xp-task-actions h3 {
+  margin: 0 -8px 4px;
+  padding: 6px 10px;
+  background: linear-gradient(#3d8bf2, #1c5fd0);
+  color: #fff;
+  font: bold 13px Tahoma, Arial, sans-serif;
+}
+
+.xp-task-actions .xp-btn-with-icon {
+  justify-content: flex-start;
+  min-height: 38px;
+  padding: 4px 12px;
+  text-align: left;
+}
+
+.xp-task-actions .xp-btn-icon {
+  width: 24px;
+  justify-content: center;
+  font-size: 18px;
+}
+
+/* Título com quadrado de prioridade */
+
+.xp-task-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.xp-task-heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #10245a;
+  font: bold 17px Tahoma, Arial, sans-serif;
+}
+
+.xp-priority-square {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #0003;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 1px #ffffff80;
+}
+
+/* Abas */
+
+.xp-task-main menu[role='tablist'] {
+  margin-top: 0;
+}
+
+.xp-task-main menu[role='tablist'] button {
+  padding: 4px 14px;
+  font: 12px Tahoma, Arial, sans-serif;
+}
+
+.xp-task-panel {
+  min-height: 180px;
+  margin-bottom: 0;
+}
+
+.xp-task-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.xp-task-info-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 18px;
+  border-left: 1px solid #d6d2c2;
+}
+
+.xp-task-info-side label {
+  color: #10245a;
+  font-size: 12px;
+}
+
+.xp-task-info-main h4 {
+  margin: 0 0 6px;
+  color: #10245a;
+  font-size: 12px;
+}
+
+.xp-task-description-box {
+  min-height: 44px;
+  margin-bottom: 14px;
+  padding: 8px;
+  border: 1px solid #d6dbe3;
+  border-radius: 3px;
+  background: #f5f6f8;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.xp-task-props {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  align-items: center;
+  margin: 0;
+}
+
+.xp-task-props dt {
+  color: #304963;
+}
+
+.xp-task-props dd {
+  margin: 0;
+}
+
+.xp-task-props .xp-priority {
+  display: inline-block;
+  font-size: 12px;
+}
+
+.xp-task-prop-icon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.xp-task-props .is-overdue {
+  color: #b0342a;
+  font-weight: 700;
+}
+
+/* ---- Criar / Editar Card (imagem 2) ------------------------------------ */
+
+.xp-task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xp-task-form .form-field label {
+  color: #10245a;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.xp-task-form textarea {
+  min-height: 52px;
+}
+
+.xp-task-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1.2fr;
+  gap: 12px;
+}
+
+.xp-task-checklist-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 720px) {
+  .xp-task-view,
+  .xp-task-info,
+  .xp-task-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .xp-task-info-side {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Checklist */
+
+.xp-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px 10px;
+}
+
+.xp-checklist legend {
+  font-weight: 700;
+}
+
+.xp-checklist-count {
+  color: #4d6680;
+  font-weight: 400;
+}
+
+.xp-checklist-progress {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid #8fa6c2;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.xp-checklist-progress span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #4fc35d 0 8px, #2e9a3d 8px 10px);
+  transition: width 0.2s ease;
+}
+
+.xp-checklist-empty {
+  margin: 0;
+  color: #7a8796;
+}
+
+.xp-checklist-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xp-checklist-items li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+}
+
+.xp-checklist-items li label {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.xp-checklist-items li.is-done label {
+  color: #6b7a89;
+  text-decoration: line-through;
+}
+
+.xp-checklist-remove {
+  min-width: 22px;
+  min-height: 20px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.xp-checklist-add {
+  display: flex;
+  gap: 6px;
+}
+
+.xp-checklist-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* TaskCard: extras (complementa Board.css) */
+
+.kanban-board .xp-task-card {
+  touch-action: manipulation;
+}
+
+.kanban-board .xp-task-card.is-dragging {
+  position: relative;
+  z-index: 10;
+  opacity: 0.85;
+  box-shadow: 0 8px 18px #10305a55;
+  cursor: grabbing;
+}
+
+.kanban-board .xp-task-card:focus-visible {
+  outline: 2px solid #2866c7;
+  outline-offset: 2px;
+}
+
+.xp-task-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.xp-task-checklist {
+  padding: 2px 6px;
+  border: 1px solid #b6c4d4;
+  border-radius: 5px;
+  background: #fff;
+  font: 12px Tahoma, Arial, sans-serif;
+  color: #304963;
+}
+
+.xp-task-checklist.is-complete {
+  border-color: #8fc79a;
+  background: #e6f6e8;
+  color: #1f6b33;
+}
+
+.xp-task-due.is-overdue {
+  color: #b0342a;
+  font-weight: 700;
+}
+
+.xp-task-due.is-today {
+  color: #a86200;
+  font-weight: 700;
+}
+
+.xp-task-avatar {
+  align-items: center;
+  gap: 4px;
+}
+
+.xp-task-assignee {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.xp-task-unassigned {
+  color: #7a8796;
+  font-size: 12px;
+}

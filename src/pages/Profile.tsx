@@ -15,7 +15,10 @@ import {
   StatsBarIcon,
 } from "../components/profile/ProfileIcons";
 import { useAuth } from "../hooks/useAuth";
-import "./Profile.css";
+
+//import { writeSession } from "../utils/storage";
+import "../css/Profile.css";
+
 
 type MessageType = "success" | "error" | "";
 

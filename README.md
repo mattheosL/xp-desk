@@ -34,7 +34,7 @@ O XP.css é importado em `src/main.tsx`:
 import 'xp.css/dist/XP.css';
 ```
 
-Os estilos próprios ficam em `src/styles/global.css` e complementam a biblioteca. A biblioteca não controla autenticação, navegação ou comportamento dos formulários.
+Os estilos próprios ficam todos em `src/css/` (base em `src/css/global.css`) e complementam a biblioteca. A biblioteca não controla autenticação, navegação ou comportamento dos formulários.
 
 ## 3. Como executar
 
@@ -124,8 +124,8 @@ src/
 │   └── RegisterPage.tsx
 ├── routes/
 │   └── AppRoutes.tsx
-├── styles/
-│   └── global.css
+├── css/
+│   └── global.css (e os demais CSS do projeto)
 ├── utils/
 │   └── storage.ts
 ├── main.tsx
