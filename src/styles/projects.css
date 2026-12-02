@@ -39,6 +39,12 @@
   line-height: 1;
 }
 
+svg.projects-folder {
+  width: 48px;
+  height: 48px;
+  color: #d79a1d;
+}
+
 .projects-hero .projects-primary {
   margin-left: auto;
 }
@@ -188,6 +194,12 @@
   margin: 8px 0;
 }
 
+svg.project-symbol {
+  width: 35px;
+  height: 35px;
+  color: #d79a1d;
+}
+
 .project-card-body small {
   margin-top: auto;
 }
@@ -210,6 +222,12 @@
   font-size: 17px;
   font-weight: bold;
   margin-right: 6px;
+}
+
+.project-open svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: #4ba94a;
 }
 
 .projects-summary h2 {

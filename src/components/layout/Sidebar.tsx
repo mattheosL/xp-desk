@@ -1,5 +1,6 @@
 
 import { NavLink, useNavigate } from 'react-router-dom';
+import { FiColumns, FiFolder, FiHome, FiLogOut, FiUser } from 'react-icons/fi';
 import { useAuth } from '../../hooks/useAuth';
 import './Sidebar.css';
 
@@ -24,7 +25,7 @@ export function Sidebar() {
             `sidebar-link ${isActive ? 'active' : ''}`
           }
         >
-          <span className="nav-icon" aria-hidden="true">⌂</span>
+          <FiHome className="nav-icon" aria-hidden="true" />
           <span>Visão geral</span>
         </NavLink>
 
@@ -34,7 +35,7 @@ export function Sidebar() {
             `sidebar-link ${isActive ? 'active' : ''}`
           }
         >
-          <span className="nav-icon" aria-hidden="true">▤</span>
+          <FiFolder className="nav-icon" aria-hidden="true" />
           <span>Projetos</span>
         </NavLink>
 
@@ -42,7 +43,7 @@ export function Sidebar() {
           className="sidebar-link sidebar-link--disabled"
           aria-disabled="true"
         >
-          <span className="nav-icon" aria-hidden="true">▦</span>
+          <FiColumns className="nav-icon" aria-hidden="true" />
           <span>Quadros Kanban</span>
           <span className="nav-soon">EM BREVE</span>
         </span>
@@ -53,7 +54,7 @@ export function Sidebar() {
             `sidebar-link ${isActive ? 'active' : ''}`
           }
         >
-          <span className="nav-icon" aria-hidden="true">◉</span>
+          <FiUser className="nav-icon" aria-hidden="true" />
           <span>Perfil</span>
         </NavLink>
       </nav>
@@ -65,7 +66,7 @@ export function Sidebar() {
         className="sidebar-link sidebar-link--logout"
         onClick={handleLogout}
       >
-        <span className="nav-icon" aria-hidden="true">↗</span>
+        <FiLogOut className="nav-icon" aria-hidden="true" />
         <span>Sair</span>
       </button>
 

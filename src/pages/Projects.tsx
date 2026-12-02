@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { FiArrowRight, FiFolder } from 'react-icons/fi';
 import { useAuth } from '../hooks/useAuth';
 import { useProjects } from '../hooks/useProjects';
 
@@ -13,8 +14,6 @@ import {
 
 import type { Project } from '../types/project';
 import '../styles/projects.css';
-
-const icons = ['🌐', '🚚', '📅', '🛍️', '🎓', '📦'];
 
 function dateLabel(value?: string | null) {
   return value ? new Date(value).toLocaleDateString('pt-BR') : '—';
@@ -173,7 +172,7 @@ export function Projects() {
   return (
     <div className="projects-page">
       <section className="projects-hero">
-        <span className="projects-folder" aria-hidden="true">📁</span>
+        <FiFolder className="projects-folder" aria-hidden="true" />
 
         <div>
           <h1>Meus Projetos</h1>
@@ -231,7 +230,7 @@ export function Projects() {
       <div className="projects-columns">
         <div className="projects-content">
           <div className="projects-grid">
-            {visible.map((project, index) => {
+            {visible.map((project) => {
               const isOwner = project.ownerId === user?.id;
               const canManage = canEdit(project, user?.id);
 
@@ -244,7 +243,7 @@ export function Projects() {
 
                   <div className="project-card-body">
                     <p>Projeto criado em {dateLabel(project.createdAt)}.</p>
-                    <span className="project-symbol" aria-hidden="true">{icons[index % icons.length]}</span>
+                    <FiFolder className="project-symbol" aria-hidden="true" />
                     <small>{project.boardCount ?? '—'} quadros • {project.memberCount ?? '—'} membros</small>
                   </div>
 
@@ -256,7 +255,7 @@ export function Projects() {
                     </div>
 
                     <Link className="project-open" to={`/app/projetos/${project.id}`}>
-                      <span>➜</span> Abrir Projeto
+                      <FiArrowRight aria-hidden="true" /> Abrir Projeto
                     </Link>
                   </footer>
                 </article>

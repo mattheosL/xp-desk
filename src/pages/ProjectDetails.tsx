@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { FiArrowLeft, FiFolder } from 'react-icons/fi';
 import { getProjectById, listBoards, listMembers } from '../services/projectService';
 import type { Project, ProjectBoard, ProjectMember } from '../types/project';
 import '../styles/projects.css';
@@ -40,14 +41,14 @@ export function ProjectDetails() {
   }, [projectId]);
   return (
     <div className="projects-page">
-      <Link to="/app/projetos">← Meus Projetos</Link>
+      <Link to="/app/projetos"><FiArrowLeft aria-hidden="true" /> Meus Projetos</Link>
       {loading && <p role="status">Carregando projeto...</p>}
       {error && <p className="projects-error" role="alert">
         {error}
       </p>}
       {project && <>
         <section className="projects-hero">
-          <span className="projects-folder">📁</span>
+          <FiFolder className="projects-folder" aria-hidden="true" />
           <div>
             <h1>
               {project.name}
