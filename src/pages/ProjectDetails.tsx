@@ -1,19 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { FiArrowLeft, FiFolder } from 'react-icons/fi';
 
 import { getProjectById, listBoards, listMembers } from '../services/projectService';
 import type { Project, ProjectBoard, ProjectMember } from '../types/project';
-import type { Task } from '../types/task';
 
 import { BoardProvider } from '../contexts/BoardContext';
 import { useBoard } from '../hooks/useBoard';
 import { Board } from '../components/kanban/Board';
-import { TaskModal } from '../components/kanban/TaskModal';
+import { TaskModal, type TaskModalState } from '../components/kanban/TaskModal';
 import { MOCK_BOARD } from '../mocks/kanbanMock';
 
-import '../styles/projects.css';
-import '../components/kanban/Board.css';
+import '../css/projects.css';
+import '../css/Board.css';
 
 export function ProjectDetails() {
   const { projectId, boardId } = useParams();
@@ -84,6 +83,7 @@ export function ProjectDetails() {
               boardId={boardId}
               boards={boards.filter(item => !item.isArchived)}
               projectId={projectId!}
+              memberNames={members.map(member => member.username).filter(Boolean)}
             />
           </BoardProvider>
         ) : (
@@ -235,14 +235,16 @@ interface ProjectBoardViewProps {
   boardId: string;
   boards: ProjectBoard[];
   projectId: string;
+  memberNames: string[];
 }
 
-function ProjectBoardView({ boardId, boards, projectId }: ProjectBoardViewProps) {
+function ProjectBoardView({ boardId, boards, projectId, memberNames }: ProjectBoardViewProps) {
   const navigate = useNavigate();
 
   const { loadBoard, loading, error, board, dataSource } = useBoard();
 
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [taskModal, setTaskModal] = useState<TaskModalState>(null);
+  const closeTaskModal = useCallback(() => setTaskModal(null), []);
 
   useEffect(() => {
     void loadBoard(boardId);
@@ -268,13 +270,14 @@ function ProjectBoardView({ boardId, boards, projectId }: ProjectBoardViewProps)
 
       {board && (
         <Board
-          onTaskClick={setSelectedTask}
+          onTaskClick={task => setTaskModal({ mode: 'view', taskId: task.id })}
+          onCreateTask={columnId => setTaskModal({ mode: 'create', columnId })}
           boardOptions={boards}
           onBoardChange={id => navigate(`/app/projetos/${projectId}/quadros/${id}`)}
         />
       )}
 
-      <TaskModal task={selectedTask} onClose={() => setSelectedTask(null)} />
+      <TaskModal state={taskModal} onClose={closeTaskModal} assigneeOptions={memberNames} />
     </div>
   );
 }

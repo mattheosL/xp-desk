@@ -15,7 +15,7 @@ import {
 } from "react-icons/fi";
 import { useAuth } from "../hooks/useAuth";
 import { writeSession } from "../utils/storage";
-import "./Profile.css";
+import "../css/Profile.css";
 
 type MessageType = "success" | "error" | "";
 

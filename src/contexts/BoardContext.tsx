@@ -8,7 +8,7 @@ import {
 } from 'react';
 
 import type { Board, Column, CreateColumnInput } from '../types/board';
-import type { Task, CreateTaskInput, UpdateTaskInput } from '../types/task';
+import type { Task, CreateTaskInput, UpdateTaskInput, TaskLocalFields } from '../types/task';
 
 import { ApiError } from '../services/api';
 import * as boardService from '../services/boardService';
@@ -44,6 +44,8 @@ export interface BoardContextValue {
   // Tarefas
   addTask: (columnId: string, data: CreateTaskInput) => Promise<void>;
   updateTask: (id: string, data: UpdateTaskInput) => Promise<void>;
+  /** Atualiza só campos locais (ex.: marcar item da checklist) sem chamar a API. */
+  patchTaskLocal: (id: string, data: TaskLocalFields) => void;
   archiveTask: (id: string) => Promise<void>;
   moveTask: (
     taskId: string,
@@ -106,6 +108,16 @@ function normalizeLoadedColumns(
             }))
         : [],
     }));
+}
+
+/** Só os campos de TaskLocalFields que vieram definidos. */
+function pickLocalFields(data: TaskLocalFields): TaskLocalFields {
+  const local: TaskLocalFields = {};
+  if (data.priority !== undefined) local.priority = data.priority;
+  if (data.assignee !== undefined) local.assignee = data.assignee;
+  if (data.dueDate !== undefined) local.dueDate = data.dueDate;
+  if (data.checklist !== undefined) local.checklist = data.checklist;
+  return local;
 }
 
 // ---------------------------------------------------------------------------
@@ -337,21 +349,27 @@ export function BoardProvider({ children }: { children: ReactNode }) {
         } else {
           createdTask = await taskService.createTask(
             {
-              ...data,
+              title: data.title,
+              description: data.description,
               taskGroupId: data.taskGroupId || columnId,
             },
             nextPosition,
           );
         }
 
+        // TODO(API): enviar prioridade, responsável (assigneeId), prazo e checklist
+        // quando o endpoint de tarefas aceitar esses campos. Por ora ficam só no estado.
+        const localFields = pickLocalFields(data);
+
         setColumns((prev) =>
           prev.map((col) => {
             if (col.id !== columnId) return col;
             const newTask: Task = {
               ...createdTask,
+              ...localFields,
               columnId,
               position: col.tasks.length,
-              checklist: createdTask.checklist ?? [],
+              checklist: localFields.checklist ?? createdTask.checklist ?? [],
             };
             return { ...col, tasks: [...col.tasks, newTask] };
           }),
@@ -371,12 +389,22 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       setError(null);
       try {
         if (dataSourceRef.current !== 'mock') {
-          await taskService.updateTask(id, data);
+          // A API documentada atualiza só título e descrição.
+          await taskService.updateTask(id, {
+            title: data.title,
+            description: data.description,
+          });
         }
+        // TODO(API): persistir prioridade, responsável, prazo e checklist.
+        const changes = {
+          title: data.title,
+          description: data.description,
+          ...pickLocalFields(data),
+        };
         setColumns((prev) =>
           prev.map((col) => ({
             ...col,
-            tasks: col.tasks.map((t) => (t.id === id ? { ...t, ...data } : t)),
+            tasks: col.tasks.map((t) => (t.id === id ? { ...t, ...changes } : t)),
           })),
         );
       } catch (err) {
@@ -388,6 +416,17 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  const patchTaskLocal = useCallback((id: string, data: TaskLocalFields) => {
+    // TODO(API): toggle de subtarefa -> PATCH /api/v1/subtasks/{id}/toggle
+    const changes = pickLocalFields(data);
+    setColumns((prev) =>
+      prev.map((col) => ({
+        ...col,
+        tasks: col.tasks.map((t) => (t.id === id ? { ...t, ...changes } : t)),
+      })),
+    );
+  }, []);
 
   const archiveTaskFn = useCallback(async (id: string) => {
     setError(null);
@@ -496,6 +535,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       moveColumn: moveColumnFn,
       addTask,
       updateTask: updateTaskFn,
+      patchTaskLocal,
       archiveTask: archiveTaskFn,
       moveTask,
       reorderTask,
@@ -513,6 +553,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       moveColumnFn,
       addTask,
       updateTaskFn,
+      patchTaskLocal,
       archiveTaskFn,
       moveTask,
       reorderTask,

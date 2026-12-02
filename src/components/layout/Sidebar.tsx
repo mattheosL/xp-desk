@@ -2,7 +2,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { FiColumns, FiFolder, FiHome, FiLogOut, FiUser } from 'react-icons/fi';
 import { useAuth } from '../../hooks/useAuth';
-import './Sidebar.css';
+import '../../css/Sidebar.css';
 
 export function Sidebar() {
   const { logout } = useAuth();

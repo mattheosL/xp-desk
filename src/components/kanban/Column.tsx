@@ -5,9 +5,11 @@ import type { Task } from '../../types/task';
 interface ColumnProps {
   column: BoardColumn;
   onTaskClick?: (task: Task) => void;
+  /** Abre o TaskModal em modo "criar" nesta coluna (Membro 4). */
+  onCreateTask?: (columnId: string) => void;
 }
 
-export function Column({ column, onTaskClick }: ColumnProps) {
+export function Column({ column, onTaskClick, onCreateTask }: ColumnProps) {
   return (
     <section className="window">
       <div className="title-bar">
@@ -18,9 +20,10 @@ export function Column({ column, onTaskClick }: ColumnProps) {
         <button
           className="xp-column-add"
           type="button"
-          disabled
-          title="Aguardando formulário de cards"
-          aria-label="Adicionar card"
+          disabled={!onCreateTask}
+          onClick={() => onCreateTask?.(column.id)}
+          title={onCreateTask ? 'Adicionar card nesta coluna' : 'Aguardando formulário de cards'}
+          aria-label={`Adicionar card em ${column.name}`}
         >
           +
         </button>
@@ -28,7 +31,7 @@ export function Column({ column, onTaskClick }: ColumnProps) {
 
       <div className="window-body feature-grid">
         {column.tasks.map(task => (
-          <TaskCard key={task.id} task={task} onClick={onTaskClick} />
+          <TaskCard key={task.id} task={task} onClick={() => onTaskClick?.(task)} />
         ))}
       </div>
     </section>
