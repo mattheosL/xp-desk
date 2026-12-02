@@ -18,33 +18,22 @@ export function Board({ onTaskClick, boardOptions = [], onBoardChange }: BoardPr
 
     const activeId = String(active.id);
     const targetId = String(over.id);
-
     if (!activeId.startsWith('task-')) return;
 
     const taskId = activeId.slice(5);
-
-    const source = columns.find(column =>
-      column.tasks.some(task => task.id === taskId)
-    );
-
+    const source = columns.find(column => column.tasks.some(task => task.id === taskId));
     if (!source) return;
 
     const target = columns.find(column =>
       targetId === `column-${column.id}` ||
       column.tasks.some(task => targetId === `task-${task.id}`)
     );
-
     if (!target) return;
 
-    const targetIndex = target.tasks.findIndex(
-      task => targetId === `task-${task.id}`
-    );
+    const targetIndex = target.tasks.findIndex(task => targetId === `task-${task.id}`);
+    const position = targetIndex === -1 ? target.tasks.length : targetIndex;
 
-    const position = targetIndex === -1
-      ? target.tasks.length
-      : targetIndex;
-
-    // TODO: persistir a movimentação quando a API disponibilizar o endpoint.
+    // TODO: a persistência da movimentação depende do endpoint da API.
     moveTask(taskId, source.id, target.id, position);
   }
 
@@ -55,48 +44,19 @@ export function Board({ onTaskClick, boardOptions = [], onBoardChange }: BoardPr
       <section className="kanban-board" aria-label={`Quadro ${board.name}`}>
         <header className="kanban-board-heading">
           <div className="kanban-toolbar">
-            <button type="button" disabled title="Aguardando integração do formulário de cards">
-              <span aria-hidden="true">📑</span> Novo Card
-            </button>
-
-            <button type="button" disabled title="Aguardando integração do modal de colunas">
-              <span aria-hidden="true">📋</span> Coluna
-            </button>
-
-            <button type="button" disabled title="Configurações ainda não implementadas">
-              <span aria-hidden="true">⚙️</span> Configurações
-            </button>
+            <button type="button" disabled title="Aguardando integração do formulário de cards"><span aria-hidden="true">📑</span> Novo Card</button>
+            <button type="button" disabled title="Aguardando integração do modal de colunas"><span aria-hidden="true">📋</span> Coluna</button>
+            <button type="button" disabled title="Configurações ainda não implementadas"><span aria-hidden="true">⚙️</span> Configurações</button>
           </div>
-
-          <div className="kanban-toolbar">
-            <select
-              aria-label="Selecionar quadro"
-              value={board.id}
-              onChange={event => onBoardChange?.(event.target.value)}
-            >
-              {[
-                ...boardOptions.filter(item => item.id !== board.id),
-                { id: board.id, name: board.name }
-              ].map(item => (
-                <option key={item.id} value={item.id}>{item.name}</option>
-              ))}
-            </select>
-
-            <button type="button" onClick={() => void loadBoard(board.id)} aria-label="Atualizar quadro">↻</button>
-          </div>
+          <div className="kanban-toolbar"><select aria-label="Selecionar quadro" value={board.id} onChange={event => onBoardChange?.(event.target.value)}>{[...boardOptions.filter(item => item.id !== board.id), { id: board.id, name: board.name }].map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><button type="button" onClick={() => void loadBoard(board.id)} aria-label="Atualizar quadro">↻</button></div>
         </header>
-
         <div className="kanban-board-columns" tabIndex={0} aria-label="Colunas do quadro">
           {columns.map(column => (
-            <div
-              className={`kanban-column-slot${/conclu|done|finaliz/i.test(column.name) ? ' kanban-column-done' : ''}`}
-              key={column.id}
-            >
+            <div className={`kanban-column-slot${/conclu|done|finaliz/i.test(column.name) ? " kanban-column-done" : ""}`} key={column.id}>
               <Column column={column} onTaskClick={onTaskClick} />
             </div>
           ))}
-
-          {!columns.length && <p className="kanban-board-empty">Nenhuma coluna cadastrada.</p>}
+          {!columns.length && <p className="kanban-board-empty">Nenhuma coluna cadastrada neste quadro.</p>}
         </div>
       </section>
     </DndContext>

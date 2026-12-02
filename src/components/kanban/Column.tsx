@@ -11,23 +11,11 @@ export function Column({ column, onTaskClick }: ColumnProps) {
   return (
     <section className="window">
       <div className="title-bar">
-        <div className="title-bar-text">
-          {column.name} ({column.tasks.length})
-        </div>
-
-        <button
-          className="xp-column-add"
-          type="button"
-          disabled
-          title="Aguardando formulário de cards"
-          aria-label="Adicionar card"
-        >
-          +
-        </button>
+        <div className="title-bar-text">{column.name} ({column.tasks.length})</div>
+        <button className="xp-column-add" type="button" disabled title="Aguardando formulário de cards" aria-label="Adicionar card">+</button>
       </div>
-
       <div className="window-body feature-grid">
-        {column.tasks.map(task => (
+        {column.tasks.map((task) => (
           <TaskCard key={task.id} task={task} onClick={onTaskClick} />
         ))}
       </div>

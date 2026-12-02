@@ -38,16 +38,19 @@ export function Projects() {
   const member = projects.length - owned;
   const percent = projects.length ? (owned / projects.length) * 100 : 0;
 
+  const isArchivedFilter = filter === 'archived';
+
   const boards = projects.every(project => project.boardCount !== undefined)
     ? projects.reduce((total, project) => total + (project.boardCount ?? 0), 0)
     : '—';
 
-  const visible = projects
+  const visible = (isArchivedFilter ? archived : projects)
     .filter(project => {
       const isOwner = project.ownerId === user?.id;
 
       const matchesFilter =
         filter === 'all' ||
+        isArchivedFilter ||
         (filter === 'owner' && isOwner) ||
         (filter === 'member' && !isOwner);
 
@@ -72,7 +75,8 @@ export function Projects() {
   const filters = [
     { value: 'all', label: `Todos (${projects.length})` },
     { value: 'owner', label: `Proprietário (${owned})` },
-    { value: 'member', label: `Membro (${member})` }
+    { value: 'member', label: `Membro (${member})` },
+    { value: 'archived', label: `Arquivados (${archived.length})` }
   ];
 
   async function mutate(action: () => Promise<unknown>, message: string) {
@@ -157,6 +161,18 @@ export function Projects() {
     return 'Membro';
   }
 
+  function getEmptyMessage() {
+    if (isArchivedFilter) {
+      return search.trim()
+        ? 'Nenhum projeto arquivado corresponde à pesquisa.'
+        : 'Nenhum projeto arquivado.';
+    }
+
+    return projects.length
+      ? 'Nenhum projeto corresponde aos filtros.'
+      : 'Nenhum projeto ativo. Crie seu primeiro projeto!';
+  }
+
   const chartBackground = projects.length
     ? `conic-gradient(#2c7bd5 0% ${percent}%, #4ca84b ${percent}% 100%)`
     : '#d7dce2';
@@ -170,9 +186,9 @@ export function Projects() {
     : 'Arquivar projeto';
 
   return (
-    <div className="projects-page">
+    <div className="projects-page projects-list-page">
       <section className="projects-hero">
-        <FiFolder className="projects-folder" aria-hidden="true" />
+        <span className="projects-folder" aria-hidden="true">📂</span>
 
         <div>
           <h1>Meus Projetos</h1>
@@ -205,7 +221,9 @@ export function Projects() {
               aria-pressed={filter === item.value}
               className={filter === item.value ? 'selected' : ''}
               onClick={() => setFilter(item.value)}
-            >{item.label}</button>
+            >
+              {item.label}
+            </button>
           ))}
         </div>
 
@@ -229,34 +247,69 @@ export function Projects() {
 
       <div className="projects-columns">
         <div className="projects-content">
+          {isArchivedFilter && (
+            <div className="projects-archived-notice">
+              <strong>Projetos arquivados</strong>
+              <p>Os projetos arquivados ficam guardados e podem ser restaurados por usuários autorizados.</p>
+            </div>
+          )}
+
           <div className="projects-grid">
-            {visible.map((project) => {
+            {visible.map(project => {
               const isOwner = project.ownerId === user?.id;
               const canManage = canEdit(project, user?.id);
 
               return (
-                <article className="project-card" key={project.id}>
+                <article
+                  className={`project-card${isArchivedFilter ? ' project-card-archived' : ''}`}
+                  key={project.id}
+                >
                   <header>
                     <h2>{project.name}</h2>
-                    <span className={isOwner ? 'project-role owner' : 'project-role'}>{getProjectRole(project)}</span>
+
+                    <span className={isOwner ? 'project-role owner' : 'project-role'}>
+                      {getProjectRole(project)}
+                    </span>
                   </header>
 
                   <div className="project-card-body">
-                    <p>Projeto criado em {dateLabel(project.createdAt)}.</p>
+                    <p>
+                      {isArchivedFilter
+                        ? `Projeto arquivado em ${dateLabel(project.archivedAt)}.`
+                        : `Projeto criado em ${dateLabel(project.createdAt)}.`}
+                    </p>
+
                     <FiFolder className="project-symbol" aria-hidden="true" />
-                    <small>{project.boardCount ?? '—'} quadros • {project.memberCount ?? '—'} membros</small>
+
+                    {isArchivedFilter ? (
+                      <span className="project-archived-label">Arquivado</span>
+                    ) : (
+                      <small>{project.boardCount ?? '—'} quadros • {project.memberCount ?? '—'} membros</small>
+                    )}
                   </div>
 
                   <footer>
-                    <div>
-                      <button disabled={busy || !canManage} onClick={() => openEditDialog(project)}>Editar</button>
-                      {' '}
-                      <button disabled={busy || !canManage} onClick={() => openArchiveDialog(project)}>Arquivar</button>
-                    </div>
+                    {isArchivedFilter ? (
+                      <button
+                        className="project-open project-restore"
+                        disabled={busy || !canManage}
+                        onClick={() => handleRestore(project)}
+                      >
+                        ↻ Restaurar Projeto
+                      </button>
+                    ) : (
+                      <>
+                        <div>
+                          <button disabled={busy || !canManage} onClick={() => openEditDialog(project)}>Editar</button>
+                          {' '}
+                          <button disabled={busy || !canManage} onClick={() => openArchiveDialog(project)}>Arquivar</button>
+                        </div>
 
-                    <Link className="project-open" to={`/app/projetos/${project.id}`}>
-                      <FiArrowRight aria-hidden="true" /> Abrir Projeto
-                    </Link>
+                        <Link className="project-open" to={`/app/projetos/${project.id}`}>
+                          <FiArrowRight aria-hidden="true" /> Abrir Projeto
+                        </Link>
+                      </>
+                    )}
                   </footer>
                 </article>
               );
@@ -264,32 +317,10 @@ export function Projects() {
 
             {!loading && !error && visible.length === 0 && (
               <div className="projects-empty">
-                {projects.length
-                  ? 'Nenhum projeto corresponde aos filtros.'
-                  : 'Nenhum projeto ativo. Crie seu primeiro projeto!'}
+                {getEmptyMessage()}
               </div>
             )}
           </div>
-
-          <section className="projects-archive">
-            <h2>Projetos arquivados</h2>
-            <p>Ficam guardados e podem ser restaurados por quem é proprietário.</p>
-
-            {archived.map(project => (
-              <div className="archive-row" key={project.id}>
-                <div>
-                  <strong>{project.name}</strong>
-                  <small>Arquivado em {dateLabel(project.archivedAt)}</small>
-                </div>
-
-                <button disabled={busy || !canEdit(project, user?.id)} onClick={() => handleRestore(project)}>Restaurar</button>
-              </div>
-            ))}
-
-            {!loading && archived.length === 0 && (
-              <div className="archive-row">Nenhum projeto arquivado.</div>
-            )}
-          </section>
         </div>
 
         <aside className="projects-summary">
@@ -333,7 +364,13 @@ export function Projects() {
         </span>
 
         <span>Usuário: {user?.username}</span>
-        <span>{projects.length} projetos</span>
+
+        <span>
+          {isArchivedFilter
+            ? `${archived.length} projetos arquivados`
+            : `${projects.length} projetos`}
+        </span>
+
         <span>Dados: API (reais)</span>
       </footer>
 
@@ -367,7 +404,10 @@ export function Projects() {
 
                 <div className="dialog-actions">
                   <button type="button" disabled={busy} onClick={closeDialog}>Cancelar</button>
-                  <button type="submit" className="projects-primary" disabled={busy}>{busy ? 'Salvando...' : 'Salvar'}</button>
+
+                  <button type="submit" className="projects-primary" disabled={busy}>
+                    {busy ? 'Salvando...' : 'Salvar'}
+                  </button>
                 </div>
               </form>
             ) : (
@@ -376,7 +416,10 @@ export function Projects() {
 
                 <div className="dialog-actions">
                   <button autoFocus disabled={busy} onClick={closeDialog}>Cancelar</button>
-                  <button className="projects-primary" disabled={busy} onClick={handleArchive}>{busy ? 'Arquivando...' : 'Arquivar'}</button>
+
+                  <button className="projects-primary" disabled={busy} onClick={handleArchive}>
+                    {busy ? 'Arquivando...' : 'Arquivar'}
+                  </button>
                 </div>
               </>
             )}

@@ -437,3 +437,268 @@ svg.project-symbol {
   }
 
 }
+
+/* Padronização das fontes da página de projetos */
+
+.projects-page:not(.xp-project-details) {
+  font-size: 18px !important;
+}
+
+/* Cabeçalho principal */
+
+.projects-page:not(.xp-project-details) .projects-hero h1 {
+  font-size: 38px !important;
+  font-weight: 700;
+}
+
+.projects-page:not(.xp-project-details) .projects-hero p {
+  font-size: 18px !important;
+  line-height: 1.5;
+}
+
+/* Títulos e subtítulos */
+
+.projects-page:not(.xp-project-details) h2 {
+  font-size: 24px !important;
+}
+
+.projects-page:not(.xp-project-details) h3 {
+  font-size: 21px !important;
+}
+
+/* Textos gerais */
+
+.projects-page:not(.xp-project-details) p,
+.projects-page:not(.xp-project-details) label,
+.projects-page:not(.xp-project-details) li,
+.projects-page:not(.xp-project-details) strong {
+  font-size: 17px !important;
+}
+
+/* Botões, filtros e pesquisa */
+
+.projects-page:not(.xp-project-details) button,
+.projects-page:not(.xp-project-details) input,
+.projects-page:not(.xp-project-details) select,
+.projects-page:not(.xp-project-details) a {
+  font-size: 17px !important;
+}
+
+.projects-page:not(.xp-project-details) button {
+  min-height: 36px;
+}
+
+.projects-page:not(.xp-project-details) input,
+.projects-page:not(.xp-project-details) select {
+  min-height: 38px;
+}
+
+/* Cards de projetos */
+
+.projects-page:not(.xp-project-details) .project-card h2 {
+  font-size: 23px !important;
+}
+
+.projects-page:not(.xp-project-details) .project-card p {
+  font-size: 17px !important;
+}
+
+.projects-page:not(.xp-project-details) .project-card small {
+  font-size: 15px !important;
+}
+
+.projects-page:not(.xp-project-details) .project-role {
+  font-size: 14px !important;
+}
+
+.projects-page:not(.xp-project-details) .project-symbol {
+  font-size: 48px !important;
+}
+
+.projects-page:not(.xp-project-details) .project-open {
+  font-size: 17px !important;
+  padding: 10px;
+}
+
+/* Painel de resumo */
+
+.projects-page:not(.xp-project-details) .projects-summary {
+  font-size: 17px !important;
+}
+
+.projects-page:not(.xp-project-details) .projects-summary span,
+.projects-page:not(.xp-project-details) .projects-summary dt,
+.projects-page:not(.xp-project-details) .projects-summary dd {
+  font-size: 17px !important;
+}
+
+/* Projetos arquivados */
+
+.projects-page:not(.xp-project-details) .projects-archive h2 {
+  font-size: 23px !important;
+}
+
+.projects-page:not(.xp-project-details) .projects-archive p,
+.projects-page:not(.xp-project-details) .archive-row {
+  font-size: 17px !important;
+}
+
+/* Pop-ups */
+
+.projects-page:not(.xp-project-details) .projects-dialog {
+  font-size: 18px !important;
+}
+
+.projects-page:not(.xp-project-details) .projects-dialog h2 {
+  font-size: 26px !important;
+}
+
+/* Barra de status */
+
+.projects-page:not(.xp-project-details) .projects-status,
+.projects-page:not(.xp-project-details) .projects-status span {
+  font-size: 14px !important;
+}
+
+/* Filtros de projetos */
+
+.projects-list-page .projects-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.projects-list-page .projects-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.projects-list-page .projects-filters button {
+  padding: 8px 12px;
+  min-height: 36px;
+  font-size: 17px !important;
+  white-space: nowrap;
+}
+
+.projects-list-page .projects-filters button.selected {
+  background: linear-gradient(#e7f2ff, #bcd5f1);
+  border-color: #7b9fc9;
+  color: #12366d;
+  font-weight: bold;
+}
+
+/* Informações dos projetos arquivados */
+
+.projects-archived-notice {
+  margin-bottom: 16px;
+  padding: 16px;
+  background: linear-gradient(#edf4ff, #d5e4f7);
+  border: 1px solid #a5b9d1;
+  border-radius: 5px;
+  color: #17366b;
+}
+
+.projects-archived-notice strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 21px !important;
+}
+
+.projects-archived-notice p {
+  margin: 0;
+  font-size: 17px !important;
+  line-height: 1.5;
+}
+
+/* Cards arquivados */
+
+.project-card-archived {
+  background: #efeee7;
+}
+
+.project-card-archived header {
+  background: linear-gradient(#f5f5f5, #d5dce5);
+}
+
+.project-card-archived .project-symbol {
+  color: #788ba3;
+}
+
+.project-archived-label {
+  display: inline-block;
+  padding: 5px 10px;
+  background: #e2e5e9;
+  border: 1px solid #b5bdc7;
+  border-radius: 4px;
+  color: #586575;
+  font-size: 15px !important;
+  font-weight: bold;
+}
+
+/* Botão de restaurar projeto */
+
+.projects-list-page .project-restore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px;
+  margin: 0;
+  font-size: 17px !important;
+  font-weight: bold;
+  color: #286438;
+  background: linear-gradient(#f9fff7, #dcebd7);
+  border: 1px solid #9eb79a;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.projects-list-page .project-restore:hover:not(:disabled) {
+  background: linear-gradient(#f0faed, #c8e5c5);
+  border-color: #7da77a;
+}
+
+.projects-list-page .project-restore:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Mensagem de lista vazia */
+
+.projects-list-page .projects-empty {
+  grid-column: 1 / -1;
+  padding: 24px;
+  background: #f5f7fb;
+  border: 1px solid #b6c8df;
+  border-radius: 5px;
+  font-size: 17px !important;
+  color: #17366b;
+  text-align: center;
+}
+
+/* Responsividade */
+
+@media (max-width: 768px) {
+  .projects-list-page .projects-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .projects-list-page .projects-filters {
+    flex-wrap: wrap;
+  }
+
+  .projects-list-page .projects-search {
+    width: 100%;
+  }
+
+  .projects-list-page .projects-search input {
+    flex: 1;
+    min-width: 0;
+  }
+}
