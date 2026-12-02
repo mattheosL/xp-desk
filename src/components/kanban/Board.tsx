@@ -20,33 +20,22 @@ export function Board({ onTaskClick, onCreateTask, boardOptions = [], onBoardCha
 
     const activeId = String(active.id);
     const targetId = String(over.id);
-
     if (!activeId.startsWith('task-')) return;
 
     const taskId = activeId.slice(5);
-
-    const source = columns.find(column =>
-      column.tasks.some(task => task.id === taskId)
-    );
-
+    const source = columns.find(column => column.tasks.some(task => task.id === taskId));
     if (!source) return;
 
     const target = columns.find(column =>
       targetId === `column-${column.id}` ||
       column.tasks.some(task => targetId === `task-${task.id}`)
     );
-
     if (!target) return;
 
-    const targetIndex = target.tasks.findIndex(
-      task => targetId === `task-${task.id}`
-    );
+    const targetIndex = target.tasks.findIndex(task => targetId === `task-${task.id}`);
+    const position = targetIndex === -1 ? target.tasks.length : targetIndex;
 
-    const position = targetIndex === -1
-      ? target.tasks.length
-      : targetIndex;
-
-    // TODO: persistir a movimentação quando a API disponibilizar o endpoint.
+    // TODO: a persistência da movimentação depende do endpoint da API.
     moveTask(taskId, source.id, target.id, position);
   }
 
@@ -92,7 +81,6 @@ export function Board({ onTaskClick, onCreateTask, boardOptions = [], onBoardCha
             <button type="button" onClick={() => void loadBoard(board.id)} aria-label="Atualizar quadro">↻</button>
           </div>
         </header>
-
         <div className="kanban-board-columns" tabIndex={0} aria-label="Colunas do quadro">
           {columns.map(column => (
             <div
@@ -102,8 +90,7 @@ export function Board({ onTaskClick, onCreateTask, boardOptions = [], onBoardCha
               <Column column={column} onTaskClick={onTaskClick} onCreateTask={onCreateTask} />
             </div>
           ))}
-
-          {!columns.length && <p className="kanban-board-empty">Nenhuma coluna cadastrada.</p>}
+          {!columns.length && <p className="kanban-board-empty">Nenhuma coluna cadastrada neste quadro.</p>}
         </div>
       </section>
     </DndContext>

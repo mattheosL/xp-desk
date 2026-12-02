@@ -28,7 +28,6 @@ export function Column({ column, onTaskClick, onCreateTask }: ColumnProps) {
           +
         </button>
       </div>
-
       <div className="window-body feature-grid">
         {column.tasks.map(task => (
           <TaskCard key={task.id} task={task} onClick={() => onTaskClick?.(task)} />
