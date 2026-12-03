@@ -26,10 +26,6 @@ import type { DataSource } from '../services/projectService';
 
 import { MOCK_BOARD } from '../mocks/kanbanMock';
 
-// ---------------------------------------------------------------------------
-// Tipo do contexto
-// ---------------------------------------------------------------------------
-
 type BoardMeta = Omit<Board, 'columns'>;
 
 export interface BoardContextValue {
@@ -40,16 +36,13 @@ export interface BoardContextValue {
   error: string | null;
   dataSource: DataSource | null;
 
-  // Quadro
   loadBoard: (boardId: string) => Promise<void>;
 
-  // Colunas
   addColumn: (data: CreateColumnInput) => Promise<void>;
   renameColumn: (id: string, name: string) => Promise<void>;
   archiveColumn: (id: string) => Promise<void>;
   moveColumn: (id: string, newPosition: number) => Promise<void>;
 
-  // Tarefas
   addTask: (columnId: string, data: CreateTaskInput) => Promise<void>;
   updateTask: (id: string, data: UpdateTaskInput) => Promise<void>;
   saveTaskChecklist: (id: string, checklist: SubTask[]) => Promise<void>;
@@ -63,11 +56,6 @@ export interface BoardContextValue {
   reorderTask: (columnId: string, taskId: string, newPosition: number) => Promise<void>;
 }
 
-// ---------------------------------------------------------------------------
-// Helpers internos
-// ---------------------------------------------------------------------------
-
-/** Recalcula o campo `position` sequencialmente para um array de itens. */
 function reindex<T extends { position: number }>(items: T[]): T[] {
   return items.map((item, index) =>
     item.position === index ? item : { ...item, position: index },
@@ -176,15 +164,8 @@ async function syncSubtasksWithApi(
   return synced;
 }
 
-// ---------------------------------------------------------------------------
-// Contexto
-// ---------------------------------------------------------------------------
 
 const BoardContext = createContext<BoardContextValue | undefined>(undefined);
-
-// ---------------------------------------------------------------------------
-// Provider
-// ---------------------------------------------------------------------------
 
 export function BoardProvider({
   children,
@@ -216,7 +197,6 @@ export function BoardProvider({
     );
   }, [membersById]);
 
-  // Refs para evitar closures obsoletas em callbacks estáveis
   const columnsRef = useRef<Column[]>(columns);
   columnsRef.current = columns;
 
@@ -226,13 +206,10 @@ export function BoardProvider({
   const dataSourceRef = useRef<DataSource | null>(dataSource);
   dataSourceRef.current = dataSource;
 
-  // Mantém board.columns sempre sincronizado com columns
   const board = useMemo<Board | null>(
     () => (boardMeta ? { ...boardMeta, columns } : null),
     [boardMeta, columns],
   );
-
-  // ---- loadBoard ----------------------------------------------------------
 
   const loadBoard = useCallback(async (boardId: string) => {
     setLoading(true);
@@ -297,8 +274,6 @@ export function BoardProvider({
       setLoading(false);
     }
   }, []);
-
-  // ---- Operações de Coluna (Sprint 3) ------------------------------------
 
   const addColumn = useCallback(async (data: CreateColumnInput) => {
     setError(null);
@@ -399,8 +374,6 @@ export function BoardProvider({
       throw err;
     }
   }, []);
-
-  // ---- Operações de Tarefa (Sprint 4) ------------------------------------
 
   const addTask = useCallback(
     async (columnId: string, data: CreateTaskInput) => {
@@ -576,8 +549,6 @@ export function BoardProvider({
     }
   }, []);
 
-  // ---- Movimentação de Tarefas (Sprint 4 — otimista + API) ---------------
-
   const commitMove = useCallback(
     async (
       taskId: string,
@@ -673,8 +644,6 @@ export function BoardProvider({
     [commitMove],
   );
 
-  // ---- Valor do contexto -------------------------------------------------
-
   const value = useMemo<BoardContextValue>(
     () => ({
       board,
@@ -718,9 +687,5 @@ export function BoardProvider({
     <BoardContext.Provider value={value}>{children}</BoardContext.Provider>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Export do contexto bruto (para hooks)
-// ---------------------------------------------------------------------------
 
 export { BoardContext };

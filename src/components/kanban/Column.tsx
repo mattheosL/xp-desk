@@ -13,7 +13,6 @@ import './Column.css';
 interface ColumnProps {
   column: BoardColumn;
   onTaskClick?: (task: Task) => void;
-  /** Abre o TaskModal em modo "criar" nesta coluna (Membro 4). */
   onCreateTask?: (columnId: string) => void;
 }
 

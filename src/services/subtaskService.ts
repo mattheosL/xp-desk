@@ -21,7 +21,6 @@ export function normalizeSubtask(raw: RawSubtaskResponse, fallbackPosition = 0):
   };
 }
 
-/** Lista subtarefas (checklist) de um card. */
 export async function listSubtasks(taskId: string): Promise<SubTask[]> {
   const response = await request<RawSubtaskResponse[]>(
     `/api/v1/subtasks/task-groups/${encodeURIComponent(taskId)}`,
@@ -34,7 +33,6 @@ export async function listSubtasks(taskId: string): Promise<SubTask[]> {
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 }
 
-/** Cria uma subtarefa e retorna o UUID gerado pelo backend. */
 export async function createSubtask(input: {
   taskId: string;
   description: string;
@@ -47,7 +45,6 @@ export async function createSubtask(input: {
   return String(id);
 }
 
-/** Atualiza a descrição de uma subtarefa. */
 export function updateSubtaskDescription(subtaskId: string, description: string): Promise<void> {
   return request<void>(`/api/v1/subtasks/${encodeURIComponent(subtaskId)}/description`, {
     method: 'PATCH',
@@ -55,7 +52,6 @@ export function updateSubtaskDescription(subtaskId: string, description: string)
   });
 }
 
-/** Atualiza o status de conclusão de uma subtarefa. */
 export function updateSubtaskCompletion(subtaskId: string, completed: boolean): Promise<void> {
   return request<void>(`/api/v1/subtasks/${encodeURIComponent(subtaskId)}/completion`, {
     method: 'PATCH',
@@ -63,7 +59,6 @@ export function updateSubtaskCompletion(subtaskId: string, completed: boolean): 
   });
 }
 
-/** Alterna o status de conclusão de uma subtarefa sem corpo. */
 export function toggleSubtask(
   subtaskId: string,
 ): Promise<{ id: string; isCompleted?: boolean; completed?: boolean }> {
@@ -73,7 +68,6 @@ export function toggleSubtask(
   );
 }
 
-/** Exclui uma subtarefa permanentemente. */
 export function deleteSubtask(subtaskId: string): Promise<void> {
   return request<void>(`/api/v1/subtasks/${encodeURIComponent(subtaskId)}`, {
     method: 'DELETE',

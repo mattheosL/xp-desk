@@ -163,7 +163,6 @@ export async function request<T>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-// VITE_API_URL é só o host (ex.: http://localhost:8080); o prefixo /api/v1 vem aqui.
 export const API_BASE_URL: string = `${API_URL}/api/v1`;
 
 export const API_HOST_LABEL: string = import.meta.env.VITE_API_HOST ?? 'localhost:8080';

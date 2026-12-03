@@ -5,13 +5,9 @@ type ButtonVariant = 'primary' | 'default' | 'danger';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
-  /** primary: azul XP; default: botão cinza do xp.css; danger: ação destrutiva. */
   variant?: ButtonVariant;
-  /** Ocupa toda a largura do contêiner (padrão dos formulários de login). */
   block?: boolean;
-  /** Mostra estado de carregamento e desabilita o botão. */
   loading?: boolean;
-  /** Ícone à esquerda do texto (emoji ou SVG). */
   icon?: ReactNode;
 }
 

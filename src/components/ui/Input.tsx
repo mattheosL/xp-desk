@@ -8,11 +8,9 @@
 import '../../css/ui.css';
 
 interface FieldProps {
-  /** Rótulo visível do campo. */
+ 
   label?: string;
-  /** Mensagem de erro de validação (deixa o campo inválido). */
   error?: string;
-  /** Texto de ajuda abaixo do campo. */
   hint?: ReactNode;
 }
 
@@ -55,7 +53,6 @@ function describedBy(id: string, error?: string, hint?: ReactNode) {
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & FieldProps;
 
-/** Campo de texto com rótulo, ajuda e mensagem de erro acessíveis. */
 export function Input({ label, error, hint, id, className = '', ...props }: InputProps) {
   const generatedId = useId();
   const fieldId = id ?? generatedId;
@@ -75,7 +72,6 @@ export function Input({ label, error, hint, id, className = '', ...props }: Inpu
 
 type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps;
 
-/** Variante multilinha do Input (mesmo visual e validação). */
 export function TextArea({ label, error, hint, id, className = '', ...props }: TextAreaProps) {
   const generatedId = useId();
   const fieldId = id ?? generatedId;
@@ -95,11 +91,10 @@ export function TextArea({ label, error, hint, id, className = '', ...props }: T
 
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> &
   FieldProps & {
-    /** Ícone exibido dentro do campo, à esquerda (ex.: avatar). */
+
     startIcon?: ReactNode;
   };
 
-/** Lista de opções com o mesmo rótulo/erro do Input. */
 export function Select({ label, error, hint, id, startIcon, children, ...props }: SelectProps) {
   const generatedId = useId();
   const fieldId = id ?? generatedId;

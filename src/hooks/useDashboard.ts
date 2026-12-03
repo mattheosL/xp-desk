@@ -50,7 +50,7 @@ export function useDashboard() {
       setError(null);
       setRestoringId(projectId);
       try {
-        // Dados simulados são restaurados apenas na tela.
+       
         if (source === 'api') await restoreProject(user.id, projectId);
         setProjects((current) =>
           current.map((project) =>

@@ -1,8 +1,5 @@
 import type { Task } from './task';
 
-// ---------------------------------------------------------------------------
-// Column (task_group na API)
-// ---------------------------------------------------------------------------
 
 export interface Column {
   id: string;
@@ -13,12 +10,7 @@ export interface Column {
   tasks: Task[];
 }
 
-/** Alias mantido para compatibilidade com componentes existentes (ex.: Column.tsx). */
 export type BoardColumn = Column;
-
-// ---------------------------------------------------------------------------
-// Board (quadro)
-// ---------------------------------------------------------------------------
 
 export interface Board {
   id: string;
@@ -29,9 +21,6 @@ export interface Board {
   columns: Column[];
 }
 
-// ---------------------------------------------------------------------------
-// Inputs para criação e atualização via API
-// ---------------------------------------------------------------------------
 
 export interface CreateBoardInput {
   name: string;

@@ -1,7 +1,3 @@
-// ---------------------------------------------------------------------------
-// Task — Representa um card no quadro Kanban
-// ---------------------------------------------------------------------------
-
 export type TaskPriority = 'low' | 'medium' | 'high';
 export type ApiTaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 
@@ -33,10 +29,6 @@ export interface AssigneeOption {
   username: string;
 }
 
-// ---------------------------------------------------------------------------
-// Inputs para criação e atualização via API
-// ---------------------------------------------------------------------------
-
 export interface TaskLocalFields {
   priority?: TaskPriority;
   assigneeId?: string | null;
@@ -45,14 +37,12 @@ export interface TaskLocalFields {
   checklist?: SubTask[];
 }
 
-/** Campos enviados em POST /api/v1/tasks */
 export interface CreateTaskInput extends TaskLocalFields {
   title: string;
   description: string;
   taskGroupId: string;
 }
 
-/** Campos enviados em PUT /api/v1/tasks/{id} */
 export interface UpdateTaskInput extends TaskLocalFields {
   title: string;
   description: string;

@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XP Desk 2.0 — Guia de Estudos (Sprints 3, 4 e Integração API)</title>
+<style>
+  :root, html[data-theme="dark"]{
+    --bg:#0d1117; --bg-soft:#131a23; --bg-card:#161d27; --border:#243040;
+    --text:#e6edf3; --text-dim:#93a1b1; --accent:#4f9cf9; --accent-2:#7c5cff;
+    --green:#3fb950; --yellow:#d29922; --red:#f85149; --radius:12px;
+    --code-bg:#0a0e14; --surface-2:rgba(255,255,255,.07); --surface-3:rgba(255,255,255,.025);
+    --hover:rgba(255,255,255,.04); --inline-bg:rgba(255,255,255,.07); --inline-fg:#9fd0ff;
+    --code-comment:#5f6f80; --scroll:#2a3646; --toggle-bg:rgba(255,255,255,.06);
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  html[data-theme="light"]{
+    --bg:#ffffff; --bg-soft:#f6f8fa; --bg-card:#ffffff; --border:#d8dee4;
+    --text:#1f2328; --text-dim:#57606a; --accent:#0969da; --accent-2:#8250df;
+    --green:#1a7f37; --yellow:#9a6700; --red:#cf222e;
+    --code-bg:#f6f8fa; --surface-2:rgba(0,0,0,.06); --surface-3:#f2f4f7;
+    --hover:rgba(0,0,0,.04); --inline-bg:rgba(0,0,0,.06); --inline-fg:#0550ae;
+    --code-comment:#6e7781; --scroll:#c3ccd6; --toggle-bg:rgba(0,0,0,.05);
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;color-scheme:dark}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.68;font-size:15px;transition:background-color .18s ease,color .18s ease}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  .layout{display:flex;min-height:100vh}
+  aside{width:300px;flex:0 0 300px;background:var(--bg-soft);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 16px 40px}
+  main{flex:1;min-width:0;padding:40px 48px 100px;max-width:1180px}
+
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .brand .logo{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:14px}
+  .brand h1{font-size:16px;margin:0;letter-spacing:.2px}
+  .brand small{display:block;color:var(--text-dim);font-size:11px;font-weight:400;letter-spacing:.4px;text-transform:uppercase}
+
+  .theme-toggle{width:100%;display:flex;align-items:center;gap:9px;margin:14px 0 0;padding:8px 10px;background:var(--toggle-bg);border:1px solid var(--border);border-radius:9px;color:var(--text-dim);font-family:var(--sans);font-size:12.5px;cursor:pointer;transition:.15s}
+  .theme-toggle:hover{color:var(--text);border-color:var(--accent)}
+  .theme-toggle svg{flex:0 0 auto}
+  .theme-toggle .label{flex:1;text-align:left}
+  .theme-toggle .switch{width:34px;height:18px;border-radius:20px;background:var(--border);position:relative;transition:.2s;flex:0 0 auto}
+  .theme-toggle .switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--bg-soft);transition:.2s}
+  html[data-theme="light"] .theme-toggle .switch{background:var(--accent)}
+  html[data-theme="light"] .theme-toggle .switch::after{left:18px;background:#fff}
+
+  .search{margin:16px 0 14px;position:relative}
+  .search input{width:100%;padding:9px 11px 9px 32px;background:var(--bg);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:13px;font-family:var(--sans);outline:none}
+  .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,156,249,.15)}
+  .search svg{position:absolute;left:10px;top:10px;opacity:.5}
+
+  nav ol{list-style:none;margin:0;padding:0}
+  nav .group{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin:20px 0 8px}
+  nav a{display:block;padding:6px 10px;border-radius:7px;font-size:13.5px;color:var(--text-dim);border-left:2px solid transparent;margin-bottom:1px}
+  nav a:hover{background:var(--hover);color:var(--text);text-decoration:none}
+  nav a.active{background:rgba(79,156,249,.12);color:var(--accent);border-left-color:var(--accent)}
+  nav a .count{float:right;font-size:10.5px;opacity:.65;font-family:var(--mono)}
+
+  section{scroll-margin-top:24px;margin-bottom:56px}
+  h2{font-size:26px;margin:0 0 8px;letter-spacing:-.4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  h2 .anchor{opacity:0;font-size:16px;color:var(--text-dim);transition:.15s}
+  h2:hover .anchor{opacity:1}
+  h3{font-size:18px;margin:28px 0 10px}
+  h4{font-size:13.5px;margin:20px 0 8px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px}
+  p{margin:0 0 14px}
+  ul, ol.bullets{margin:0 0 16px;padding-left:22px}
+  li{margin-bottom:6px}
+  .lead{color:var(--text-dim);font-size:15.5px;margin-bottom:22px}
+  .muted{color:var(--text-dim)}
+  hr.sep{border:0;border-top:1px solid var(--border);margin:44px 0}
+
+  .grid{display:grid;gap:14px;margin-bottom:16px}
+  .grid.c2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .grid.c3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+  .card h5{margin:0 0 6px;font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px}
+  .card .v{font-size:15.5px;font-weight:600}
+  .card p:last-child{margin-bottom:0}
+
+  pre{position:relative;background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.6;margin:0 0 16px}
+  pre code{font-family:inherit;white-space:pre}
+  .copy{position:absolute;top:8px;right:8px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-dim);border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;font-family:var(--sans)}
+  .copy:hover{color:var(--text);background:var(--toggle-bg)}
+  code.inline{font-family:var(--mono);font-size:12.5px;background:var(--inline-bg);padding:2px 6px;border-radius:5px;color:var(--inline-fg)}
+
+  .method{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.5px;padding:3px 9px;border-radius:6px;color:#fff;white-space:nowrap;display:inline-block}
+  .m-get{background:#1f6feb}
+  .m-post{background:#238636}
+  .m-patch{background:#9e6a03}
+  .m-put{background:#8957e5}
+  .m-delete{background:#b62324}
+
+  .topic-card{border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-card);margin-bottom:20px;overflow:hidden}
+  .topic-card > header{display:flex;align-items:center;gap:12px;padding:13px 18px;background:var(--surface-3);border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .topic-card > header .title{font-weight:700;font-size:15px}
+  .topic-card > header .file{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--text-dim)}
+  .topic-card .body{padding:18px}
+  .topic-card .body > *:last-child{margin-bottom:0}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 16px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--text-dim);font-weight:600;background:var(--surface-3)}
+  tbody tr:hover{background:var(--hover)}
+  td code{font-family:var(--mono);font-size:12.5px;color:var(--inline-fg)}
+
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--border);color:var(--text-dim);margin-right:6px}
+  .badge.ok{color:var(--green);border-color:rgba(63,185,80,.4);background:rgba(63,185,80,.1)}
+  .badge.warn{color:var(--yellow);border-color:rgba(210,153,34,.4);background:rgba(210,153,34,.1)}
+  .badge.info{color:var(--accent);border-color:rgba(79,156,249,.4);background:rgba(79,156,249,.1)}
+  .badge.purple{color:#b794f4;border-color:rgba(124,92,255,.45);background:rgba(124,92,255,.12)}
+
+  .callout{border-left:3px solid var(--accent);background:rgba(79,156,249,.07);padding:13px 16px;border-radius:0 9px 9px 0;margin:0 0 16px;font-size:14px}
+  .callout.ok{border-color:var(--green);background:rgba(63,185,80,.08)}
+  .callout.warn{border-color:var(--yellow);background:rgba(210,153,34,.08)}
+  .callout > strong:first-child{display:block;margin-bottom:4px}
+
+  details.qa{border:1px solid var(--border);border-radius:10px;background:var(--bg-card);margin-bottom:12px;padding:12px 16px}
+  details.qa summary{cursor:pointer;font-weight:600;color:var(--text);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  details.qa summary::-webkit-details-marker{display:none}
+  details.qa summary::after{content:"＋";color:var(--accent);font-weight:700}
+  details.qa[open] summary::after{content:"－"}
+  details.qa .answer{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:var(--text-dim)}
+
+  pre.tree{font-size:12.5px;line-height:1.7;color:var(--text-dim);margin:0 0 16px}
+  pre.tree .dir{color:var(--accent)}
+  pre.tree .cm{color:var(--code-comment)}
+
+  footer{border-top:1px solid var(--border);padding-top:20px;color:var(--text-dim);font-size:12.5px}
+
+  @media (max-width:900px){
+    .layout{display:block}
+    aside{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--border)}
+    main{padding:26px 18px 80px}
+    h2{font-size:22px}
+    .topic-card > header .file{display:none}
+  }
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside>
+    <div class="brand">
+      <div class="logo">XP</div>
+      <h1>XP Desk 2.0<small>Guia para Apresentação Oral</small></h1>
+    </div>
+
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Alternar tema">
+      <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+      </svg>
+      <span class="label" id="themeLabel">Tema escuro</span>
+      <span class="switch" aria-hidden="true"></span>
+    </button>
+
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path>
+      </svg>
+      <input id="filter" type="search" placeholder="Buscar tópico ou arquivo..." aria-label="Buscar tópico">
+    </div>
+
+    <nav id="toc">
+      <div class="group">Comece por aqui</div>
+      <ol>
+        <li><a href="#resumo">Resumo para abrir a fala</a></li>
+        <li><a href="#glossario">Glossário simples</a></li>
+        <li><a href="#arquitetura">Arquitetura das camadas</a></li>
+      </ol>
+
+      <div class="group">Sprint 3 · Estrutura Kanban</div>
+      <ol>
+        <li><a href="#sprint3-visao">O que foi pedido vs entregue</a></li>
+        <li><a href="#projeto-detalhes">Detalhes do projeto e quadros</a></li>
+        <li><a href="#board-colunas">Quadro, colunas e modal</a></li>
+        <li><a href="#layout-responsivo">Layout estático e responsividade</a></li>
+      </ol>
+
+      <div class="group">Sprint 4 · Gerenciamento de Cards</div>
+      <ol>
+        <li><a href="#sprint4-visao">O que foi pedido vs entregue</a></li>
+        <li><a href="#taskcard">TaskCard (o cartão na coluna)</a></li>
+        <li><a href="#taskmodal">TaskModal (ver, criar e editar)</a></li>
+        <li><a href="#dnd">Arrastar e soltar (@dnd-kit)</a></li>
+        <li><a href="#ui-base">Componentes UI base e acessibilidade</a></li>
+      </ol>
+
+      <div class="group">Integração com a API</div>
+      <ol>
+        <li><a href="#jwt-auth">Autenticação JWT e Refresh</a></li>
+        <li><a href="#carregamento-board">Carregamento único (GET /boards)</a></li>
+        <li><a href="#normalizacao">Tradução Front ↔ Back</a></li>
+        <li><a href="#crud-cards-api">CRUD, Move e Subtasks na API</a></li>
+        <li><a href="#otimista">Estado otimista, rollback e mock</a></li>
+      </ol>
+
+      <div class="group">Apresentação Oral</div>
+      <ol>
+        <li><a href="#roteiro">Roteiro de demonstração (passo a passo)</a></li>
+        <li><a href="#perguntas">Perguntas prováveis do professor</a></li>
+      </ol>
+    </nav>
+  </aside>
+
+  <main>
+
+    <!-- ===================== RESUMO ===================== -->
+    <section id="resumo">
+      <h2>Guia de Estudos — Sprints 3, 4 e Integração API <a class="anchor" href="#resumo">#</a></h2>
+      <p class="lead">
+        Material direto ao ponto para você entender <strong>o que cada arquivo novo faz</strong>,
+        <strong>como os dados trafegam entre React e Spring Boot</strong> e <strong>como explicar tudo com clareza na apresentação oral</strong>.
+      </p>
+
+      <div class="grid c3">
+        <div class="card">
+          <h5>Tema Visual</h5>
+          <div class="v">Windows XP (xp.css + CSS próprio)</div>
+        </div>
+        <div class="card">
+          <h5>Sprint 3</h5>
+          <div class="v">Tela de projeto + Quadro + Colunas</div>
+        </div>
+        <div class="card">
+          <h5>Sprint 4</h5>
+          <div class="v">Cards + Modal + Checklist + Drag &amp; Drop</div>
+        </div>
+        <div class="card">
+          <h5>Gerência de Estado</h5>
+          <div class="v"><code class="inline">BoardContext</code> + <code class="inline">useBoard()</code></div>
+        </div>
+        <div class="card">
+          <h5>Drag &amp; Drop</h5>
+          <div class="v"><code class="inline">@dnd-kit/core</code> + <code class="inline">sortable</code></div>
+        </div>
+        <div class="card">
+          <h5>Persistência</h5>
+          <div class="v">API REST (JWT) + Fallback Mock</div>
+        </div>
+      </div>
+
+      <div class="callout ok">
+        <strong>Como resumir o projeto em 30 segundos para o professor:</strong>
+        “Nas Sprints 1 e 2 construímos o login, cadastro, perfil, dashboard e listagem de projetos.
+        Na <strong>Sprint 3</strong> estruturamos a tela de detalhes do projeto e o quadro Kanban com colunas horizontais, criação, renomeação e arquivamento de colunas.
+        Na <strong>Sprint 4</strong> implementamos o gerenciamento completo de cards — criação, edição, arquivamento, prioridade, prazo, responsável, checklist e arrastar e soltar entre colunas com <code class="inline">@dnd-kit</code>.
+        Por fim, integramos tudo à API Spring Boot com autenticação JWT, persistência no PostgreSQL, atualização otimista e fallback de demonstração caso a API esteja offline.”
+      </div>
+    </section>
+
+    <!-- ===================== GLOSSÁRIO ===================== -->
+    <section id="glossario">
+      <h2>Glossário simples (definições que caem em pergunta) <a class="anchor" href="#glossario">#</a></h2>
+      <p class="lead">Se aparecer algum termo técnico na arguição, use estas explicações curtas e claras.</p>
+
+      <table>
+        <thead><tr><th>Termo</th><th>O que significa na prática</th><th>Onde usamos</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Context API (<code class="inline">BoardContext</code>)</strong></td>
+            <td>Uma “caixa central” de dados e funções compartilhada entre vários componentes sem precisar ficar passando props de pai para filho o tempo todo (evita <em>prop drilling</em>).</td>
+            <td><code class="inline">src/contexts/BoardContext.tsx</code></td>
+          </tr>
+          <tr>
+            <td><strong>Custom Hook (<code class="inline">useBoard</code>)</strong></td>
+            <td>Uma função React que começa com <code class="inline">use</code> para acessar facilmente um contexto ou lógica reutilizável, já validando se está dentro do Provider.</td>
+            <td><code class="inline">src/hooks/useBoard.ts</code></td>
+          </tr>
+          <tr>
+            <td><strong>Atualização Otimista (<em>Optimistic UI</em>)</strong></td>
+            <td>Ao arrastar um card, a tela muda a posição na hora (sem travar esperando o servidor). Enquanto isso, a requisição vai em segundo plano; se der erro, desfazemos a mudança (<em>rollback</em>).</td>
+            <td><code class="inline">commitMove</code> no <code class="inline">BoardContext</code></td>
+          </tr>
+          <tr>
+            <td><strong>Normalização / Adapter</strong></td>
+            <td>Traduzir os nomes e formatos que vêm do backend para o padrão que o frontend usa (ex.: <code class="inline">"HIGH"</code> → <code class="inline">"high"</code>, <code class="inline">taskGroupId</code> → <code class="inline">columnId</code>).</td>
+            <td><code class="inline">boardService.ts</code>, <code class="inline">taskService.ts</code>, <code class="inline">subtaskService.ts</code></td>
+          </tr>
+          <tr>
+            <td><strong>Drag &amp; Drop (<code class="inline">@dnd-kit</code>)</strong></td>
+            <td>Biblioteca React moderna e acessível (funciona com mouse, toque e teclado) que controla o arraste de cards (<code class="inline">useSortable</code>) e o soltar em colunas (<code class="inline">useDroppable</code>).</td>
+            <td><code class="inline">Board.tsx</code>, <code class="inline">Column.tsx</code>, <code class="inline">TaskCard.tsx</code></td>
+          </tr>
+          <tr>
+            <td><strong>Portal (<code class="inline">createPortal</code>)</strong></td>
+            <td>Recurso do React que renderiza o modal direto no <code class="inline">&lt;body&gt;</code>, evitando que ele fique cortado por <code class="inline">overflow: hidden</code> ou <code class="inline">z-index</code> das colunas.</td>
+            <td><code class="inline">src/components/ui/Modal.tsx</code></td>
+          </tr>
+          <tr>
+            <td><strong>Arquivamento (Soft Delete)</strong></td>
+            <td>Em vez de apagar do banco (<code class="inline">DELETE</code>), marca <code class="inline">isArchived = true</code>. Assim o item some do quadro ativo, mas o histórico não é perdido.</td>
+            <td>Colunas e cards no backend e frontend</td>
+          </tr>
+          <tr>
+            <td><strong>JWT + Refresh Token</strong></td>
+            <td><strong>Access Token</strong> é o “crachá” enviado em toda requisição (<code class="inline">Authorization: Bearer</code>). Quando ele vence (401), usamos o <strong>Refresh Token</strong> para tirar um crachá novo sem deslogar o usuário.</td>
+            <td><code class="inline">api.ts</code>, <code class="inline">AuthContext.tsx</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ===================== ARQUITETURA ===================== -->
+    <section id="arquitetura">
+      <h2>Arquitetura das camadas no Frontend <a class="anchor" href="#arquitetura">#</a></h2>
+      <p class="lead">Cada pasta tem uma responsabilidade única. Se o professor perguntar “como vocês organizaram o código?”, mostre este fluxo de 4 camadas:</p>
+
+<pre class="tree"><code><span class="dir">1. Páginas (Pages)</span>          → src/pages/ProjectDetails.tsx
+   │  Lê a URL (:projectId, :boardId), carrega membros/quadros do projeto e monta o BoardProvider.
+   ▼
+<span class="dir">2. Componentes (UI)</span>         → src/components/kanban/ (Board, Column, TaskCard, TaskModal, Checklist...)
+   │  Só cuidam do visual e dos eventos do usuário (clicar, enviar formulário, arrastar).
+   ▼
+<span class="dir">3. Estado Global (Context)</span>  → src/contexts/BoardContext.tsx + hooks/useBoard.ts
+   │  Guarda o quadro ativo, colunas e tarefas; atualiza a interface e chama os serviços.
+   ▼
+<span class="dir">4. Serviços HTTP (Services)</span> → src/services/ (api.ts, boardService, columnService, taskService, subtaskService)
+      Montam as requisições REST com JWT Bearer e traduzem (normalizam) as respostas JSON.</code></pre>
+
+      <div class="callout">
+        <strong>Por que separar <code class="inline">services</code> de <code class="inline">contexts</code> e <code class="inline">components</code>?</strong>
+        Porque o componente <code class="inline">TaskModal</code> ou <code class="inline">Board</code> não precisa saber qual é a URL da API nem como o JSON do Java vem formatado. Se um endpoint mudar no backend, mexemos só no <code class="inline">service</code>, sem quebrar a interface.
+      </div>
+    </section>
+
+    <hr class="sep">
+
+    <!-- ===================== SPRINT 3 ===================== -->
+    <section id="sprint3-visao">
+      <h2>Sprint 3 — Estrutura Kanban <span class="badge ok">100% cumprida</span> <a class="anchor" href="#sprint3-visao">#</a></h2>
+      <p class="lead">Objetivo da Sprint 3: construir a tela do projeto e a estrutura visual funcional do quadro Kanban.</p>
+
+      <table>
+        <thead><tr><th>Requisito da Sprint 3</th><th>Como foi implementado</th><th>Arquivos principais</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Tela de detalhes/gestão do projeto</td>
+            <td>Página com abas <em>Geral</em>, <em>Membros</em>, <em>Quadros</em> e <em>Configurações</em>, além da rota para abrir qualquer quadro.</td>
+            <td><code class="inline">ProjectDetails.tsx</code>, <code class="inline">AppRoutes.tsx</code></td>
+          </tr>
+          <tr>
+            <td>Quadro com colunas horizontais</td>
+            <td>Container flex horizontal com rolagem lateral e barra de ferramentas XP (Novo Card, Coluna, seletor de quadro, Atualizar).</td>
+            <td><code class="inline">Board.tsx</code>, <code class="inline">Board.css</code></td>
+          </tr>
+          <tr>
+            <td>Criar, editar e arquivar colunas</td>
+            <td>Botão <strong>📋 Coluna</strong> na barra cria colunas; menu <strong>•••</strong> no cabeçalho da coluna abre o modal para renomear ou arquivar.</td>
+            <td><code class="inline">Board.tsx</code>, <code class="inline">ColumnHeader.tsx</code>, <code class="inline">ColumnFormModal.tsx</code></td>
+          </tr>
+          <tr>
+            <td>Exibir cards de exemplo em cada coluna</td>
+            <td>Arquivo de dados simulados <code class="inline">MOCK_BOARD</code> com 3 colunas e cards completos (prioridade, prazo, responsável e checklist).</td>
+            <td><code class="inline">src/mocks/kanbanMock.ts</code></td>
+          </tr>
+          <tr>
+            <td>Layout para diferentes larguras de tela</td>
+            <td>Media queries para mobile/tablet, colunas roláveis horizontalmente e header/sidebar estáticos no layout principal.</td>
+            <td><code class="inline">Board.css</code>, <code class="inline">TaskModal.css</code>, <code class="inline">Sidebar.css</code>, <code class="inline">global.css</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="projeto-detalhes">
+      <h2>Detalhes do projeto e seleção de quadros <a class="anchor" href="#projeto-detalhes">#</a></h2>
+
+      <div class="topic-card" data-search="sprint 3 projectdetails detalhes projeto abas quadros membros criar quadro">
+        <header>
+          <span class="badge info">Sprint 3</span>
+          <span class="title">ProjectDetails e ProjectBoardView</span>
+          <span class="file">src/pages/ProjectDetails.tsx</span>
+        </header>
+        <div class="body">
+          <p>Ao abrir um projeto (<code class="inline">/app/projetos/:projectId</code>), a página carrega em paralelo com <code class="inline">Promise.all</code>:</p>
+          <ul>
+            <li>Os dados do projeto (<code class="inline">getProjectById</code>)</li>
+            <li>A lista de quadros do projeto (<code class="inline">listBoards</code>)</li>
+            <li>Os membros do projeto (<code class="inline">listMembers</code> — usados na aba <em>Membros</em> e depois como lista de responsáveis dos cards!)</li>
+          </ul>
+          <p>Na aba <strong>Quadros</strong>, adicionamos um formulário simples (<strong>+ Novo Quadro</strong>) que chama <code class="inline">POST /api/v1/boards</code> validando de 3 a 30 caracteres (regra do backend), além do link para o <strong>Quadro de Demonstração</strong> (<code class="inline">mock-board-1</code>).</p>
+          <p>Quando existe <code class="inline">:boardId</code> na URL (<code class="inline">/app/projetos/:projectId/quadros/:boardId</code>), ela envolve o componente <code class="inline">ProjectBoardView</code> com o <code class="inline">&lt;BoardProvider key={`${projectId}:${boardId}`} members={memberOptions}&gt;</code>. O atributo <code class="inline">key</code> garante que, ao trocar de quadro, o estado antigo é zerado automaticamente.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="board-colunas">
+      <h2>Quadro, colunas e modal de coluna <a class="anchor" href="#board-colunas">#</a></h2>
+
+      <div class="topic-card" data-search="sprint 3 board toolbar colunas seletor">
+        <header>
+          <span class="badge info">Sprint 3</span>
+          <span class="title">Board (barra superior + lista de colunas)</span>
+          <span class="file">src/components/kanban/Board.tsx</span>
+        </header>
+        <div class="body">
+          <p>O componente <code class="inline">Board</code> renderiza:</p>
+          <ul>
+            <li><strong>Botão “📑 Novo Card”:</strong> abre o <code class="inline">TaskModal</code> em modo criação (fica desabilitado se o quadro ainda não tiver colunas).</li>
+            <li><strong>Botão “📋 Coluna”:</strong> abre o <code class="inline">ColumnFormModal</code> em modo criação (<code class="inline">column = null</code>).</li>
+            <li><strong>Seletor de quadro + botão ↻:</strong> permite trocar de quadro dentro do mesmo projeto ou recarregar os dados da API.</li>
+            <li><strong>Área horizontal de colunas:</strong> percorre <code class="inline">columns</code> do <code class="inline">useBoard()</code> e renderiza um <code class="inline">&lt;Column /&gt;</code> para cada uma.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="topic-card" data-search="sprint 3 column columnheader columnformmodal editar arquivar criar coluna">
+        <header>
+          <span class="badge info">Sprint 3</span>
+          <span class="title">Column + ColumnHeader + ColumnFormModal</span>
+          <span class="file">Column.tsx · ColumnHeader.tsx · ColumnFormModal.tsx</span>
+        </header>
+        <div class="body">
+          <ul>
+            <li><strong>Visual dinâmico (<code class="inline">isDoneColumn</code>):</strong> se o nome da coluna contém <em>“conclu”</em>, <em>“finaliz”</em> ou <em>“done”</em>, ela recebe o tema verde (<code class="inline">xp-column--green</code>); caso contrário, tema azul (<code class="inline">xp-column--blue</code>).</li>
+            <li><strong>Filtro e ordenação:</strong> <code class="inline">useMemo</code> filtra cards com <code class="inline">!task.isArchived</code> e ordena por <code class="inline">position</code>.</li>
+            <li><strong>Menu da coluna (<code class="inline">ColumnHeader</code>):</strong> o botão <code class="inline">+</code> cria um card diretamente naquela coluna; o botão <code class="inline">•••</code> abre o dropdown com <em>“Renomear / Editar coluna”</em> e <em>“Arquivar coluna”</em>.</li>
+            <li><strong>Reuso do <code class="inline">ColumnFormModal</code>:</strong> o mesmo modal serve tanto para <strong>criar</strong> (quando não recebe <code class="inline">column</code>) quanto para <strong>editar/arquivar</strong> (quando recebe <code class="inline">column</code>).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="layout-responsivo">
+      <h2>Layout estático e responsividade <a class="anchor" href="#layout-responsivo">#</a></h2>
+      <div class="topic-card" data-search="sprint 3 responsivo media query sidebar header estatico sticky">
+        <header>
+          <span class="badge info">Sprint 3 + Polimento</span>
+          <span class="title">Ajustes de tela, Header e Sidebar estáticos</span>
+          <span class="file">global.css · Sidebar.css · Board.css · TaskModal.css</span>
+        </header>
+        <div class="body">
+          <ul>
+            <li><strong>Header e Sidebar fixos na rolagem:</strong> <code class="inline">.app-header</code> usa <code class="inline">position: sticky; top: 0; z-index: 40;</code> em <code class="inline">global.css</code>, e <code class="inline">.app-sidebar</code> usa <code class="inline">position: sticky; top: 66px; height: calc(100vh - 66px);</code> em <code class="inline">Sidebar.css</code>. O botão <strong>Sair</strong> fica preso no rodapé da sidebar via <code class="inline">margin-top: auto</code>.</li>
+            <li><strong>Telas menores:</strong> abaixo de <code class="inline">640px</code>, a barra lateral vira uma barra horizontal compacta no topo e as colunas do Kanban mantêm largura mínima com rolagem horizontal suave (<code class="inline">overflow-x: auto</code>).</li>
+            <li><strong>Modal responsivo:</strong> abaixo de <code class="inline">720px</code> em <code class="inline">TaskModal.css</code>, o painel de ações e as informações empilham em 1 coluna.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <hr class="sep">
+
+    <!-- ===================== SPRINT 4 ===================== -->
+    <section id="sprint4-visao">
+      <h2>Sprint 4 — Gerenciamento de Cards <span class="badge ok">100% cumprida</span> <a class="anchor" href="#sprint4-visao">#</a></h2>
+      <p class="lead">Objetivo da Sprint 4: implementar criação, edição, detalhes, arquivamento, movimentação e reordenação de cards.</p>
+
+      <table>
+        <thead><tr><th>Requisito da Sprint 4</th><th>Como foi implementado</th><th>Arquivos principais</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Criar card por coluna</td>
+            <td>Botão <code class="inline">+</code> no cabeçalho da coluna ou botão <em>Novo Card</em> abrem o modal já preenchido com aquela coluna. Há também o <code class="inline">AddCardForm</code> inline como alternativa.</td>
+            <td><code class="inline">Column.tsx</code>, <code class="inline">TaskModal.tsx</code>, <code class="inline">AddCardForm.tsx</code></td>
+          </tr>
+          <tr>
+            <td>Editar e arquivar card</td>
+            <td>Botões <em>Editar Tarefa</em> e <em>Arquivar Tarefa</em> dentro do modal de detalhes (com confirmação antes de arquivar).</td>
+            <td><code class="inline">TaskModal.tsx</code>, <code class="inline">BoardContext.tsx</code></td>
+          </tr>
+          <tr>
+            <td>Modal de detalhes</td>
+            <td>Modal com layout estilo Windows XP: coluna lateral de Ações, abas <em>Informações</em> e <em>Checklist (done/total)</em>, status e movimentação.</td>
+            <td><code class="inline">TaskModal.tsx</code>, <code class="inline">Checklist.tsx</code></td>
+          </tr>
+          <tr>
+            <td>Título, descrição, prioridade, responsável e prazo</td>
+            <td>Validação completa no formulário (título 3–100 chars, data não pode ser passada na criação), badges coloridos de prioridade e alerta de prazo vencido.</td>
+            <td><code class="inline">TaskModal.tsx</code>, <code class="inline">TaskCard.tsx</code></td>
+          </tr>
+          <tr>
+            <td>Mover card entre colunas</td>
+            <td>Funciona de 2 jeitos: arrastando e soltando (inclusive em colunas vazias!) ou pelo seletor <em>“Movimentar para”</em> no modal.</td>
+            <td><code class="inline">Board.tsx</code>, <code class="inline">Column.tsx</code>, <code class="inline">TaskModal.tsx</code></td>
+          </tr>
+          <tr>
+            <td>Reordenar cards</td>
+            <td>Arrastar um card sobre outro na mesma coluna recalcula a posição via <code class="inline">SortableContext</code> e persiste no backend.</td>
+            <td><code class="inline">Column.tsx</code>, <code class="inline">TaskCard.tsx</code>, <code class="inline">BoardContext.tsx</code></td>
+          </tr>
+          <tr>
+            <td>Atualizar interface após operações</td>
+            <td>Todas as operações atualizam o estado <code class="inline">columns</code> do <code class="inline">BoardContext</code> imediatamente após (ou de forma otimista antes de) concluir a chamada.</td>
+            <td><code class="inline">BoardContext.tsx</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="taskcard">
+      <h2>TaskCard — o cartão na coluna <a class="anchor" href="#taskcard">#</a></h2>
+      <div class="topic-card" data-search="sprint 4 taskcard prioridade prazo dueDateInfo avatar draggedRef acessibilidade">
+        <header>
+          <span class="badge purple">Sprint 4</span>
+          <span class="title">TaskCard.tsx</span>
+          <span class="file">src/components/kanban/TaskCard.tsx</span>
+        </header>
+        <div class="body">
+          <p>Cada card exibe de forma compacta:</p>
+          <ul>
+            <li><strong>Título</strong> e <strong>badge de prioridade</strong> (<code class="inline">Alta</code> vermelho, <code class="inline">Média</code> amarelo, <code class="inline">Baixa</code> verde).</li>
+            <li><strong>Progresso de checklist</strong> (ex.: <code class="inline">☑ 2/3</code>) — fica verde quando 100% concluída.</li>
+            <li><strong>Prazo (<code class="inline">dueDateInfo</code>):</strong> compara só o dia (zerando horas) para marcar se está vencido (<code class="inline">is-overdue</code>) ou vence hoje (<code class="inline">is-today</code>).</li>
+            <li><strong>Avatar do responsável:</strong> SVG no estilo XP + texto acessível para leitores de tela (<code class="inline">xp-sr-only</code>).</li>
+          </ul>
+          <div class="callout warn">
+            <strong>Detalhe inteligente no clique vs arraste (<code class="inline">draggedRef</code>):</strong>
+            Quando você solta um card após arrastar, o navegador dispara um evento <code class="inline">click</code> logo em seguida.
+            O <code class="inline">TaskCard</code> usa uma ref <code class="inline">draggedRef</code> que trava o clique durante o arraste e só libera no próximo tick (<code class="inline">setTimeout(..., 0)</code>), evitando que o modal de detalhes abra sem querer quando você só queria mover o card!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="taskmodal">
+      <h2>TaskModal — visualizar, criar e editar <a class="anchor" href="#taskmodal">#</a></h2>
+      <div class="topic-card" data-search="sprint 4 taskmodal view edit create checklist validacao validateTaskForm">
+        <header>
+          <span class="badge purple">Sprint 4</span>
+          <span class="title">TaskModal.tsx + Checklist.tsx</span>
+          <span class="file">src/components/kanban/TaskModal.tsx</span>
+        </header>
+        <div class="body">
+          <p>O <code class="inline">TaskModal</code> funciona como uma pequena máquina de 3 estados (<code class="inline">TaskModalState</code>):</p>
+          <ol class="bullets">
+            <li><strong><code class="inline">mode: 'view'</code> (Detalhes):</strong> exibe título, descrição, prioridade, responsável, prazo, coluna atual e permite alternar para a aba <em>Checklist</em> (marcar/desmarcar itens) ou escolher outra coluna em <em>Movimentar para</em>, salvando em <em>“Salvar Alterações”</em>.</li>
+            <li><strong><code class="inline">mode: 'create'</code> (Criar):</strong> valida os campos via <code class="inline">validateTaskForm</code>, permite escolher coluna, responsável (por UUID) e opcionalmente ativar uma checklist inicial.</li>
+            <li><strong><code class="inline">mode: 'edit'</code> (Editar):</strong> preenche os valores atuais do card, permite manter uma data já vencida sem bloquear a edição, e permite adicionar/remover/marcar itens da checklist.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="dnd">
+      <h2>Arrastar e soltar (<code class="inline">@dnd-kit</code>) <a class="anchor" href="#dnd">#</a></h2>
+      <div class="topic-card" data-search="sprint 4 dnd-kit drag drop PointerSensor KeyboardSensor useDroppable useSortable SortableContext">
+        <header>
+          <span class="badge purple">Sprint 4</span>
+          <span class="title">Como o Drag &amp; Drop funciona passo a passo</span>
+          <span class="file">Board.tsx · Column.tsx · TaskCard.tsx</span>
+        </header>
+        <div class="body">
+          <ol class="bullets">
+            <li><strong><code class="inline">DndContext</code> em <code class="inline">Board.tsx</code>:</strong> envolve o quadro e configura dois sensores:
+              <ul>
+                <li><code class="inline">PointerSensor</code> com <code class="inline">activationConstraint: { distance: 6 }</code> — o arraste só começa se o mouse mover pelo menos 6 pixels. Assim um clique rápido abre o modal normalmente!</li>
+                <li><code class="inline">KeyboardSensor</code> com <code class="inline">sortableKeyboardCoordinates</code> — permite arrastar usando <kbd>Espaço</kbd> + setas do teclado.</li>
+              </ul>
+            </li>
+            <li><strong><code class="inline">useDroppable</code> + <code class="inline">SortableContext</code> em <code class="inline">Column.tsx</code>:</strong>
+              <ul>
+                <li>Cada coluna registra o ID <code class="inline">column-${column.id}</code> no <code class="inline">useDroppable</code>. Isso é o que permite <strong>soltar um card dentro de uma coluna vazia</strong> (quando <code class="inline">isOver</code> é verdadeiro, aplica a borda pontilhada <code class="inline">.xp-column--drag-over</code>).</li>
+                <li>O <code class="inline">SortableContext</code> informa ao <code class="inline">@dnd-kit</code> a lista ordenada <code class="inline">['task-1', 'task-2', ...]</code> para animar a troca de posição.</li>
+              </ul>
+            </li>
+            <li><strong><code class="inline">useSortable</code> em <code class="inline">TaskCard.tsx</code>:</strong> dá a cada card o ID <code class="inline">task-${task.id}</code> e aplica o <code class="inline">transform</code> / <code class="inline">transition</code> CSS enquanto arrasta.</li>
+            <li><strong><code class="inline">handleDragEnd</code> em <code class="inline">Board.tsx</code>:</strong> quando o usuário solta, descobre o <code class="inline">source</code> (coluna de origem) e o <code class="inline">target</code> (se <code class="inline">over.id</code> começa com <code class="inline">column-</code> vai para o fim daquela coluna; se começa com <code class="inline">task-</code> entra na posição daquele card) e chama <code class="inline">moveTask(...)</code>.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="ui-base">
+      <h2>Componentes UI base e acessibilidade <a class="anchor" href="#ui-base">#</a></h2>
+      <div class="topic-card" data-search="sprint 4 modal button input select textarea acessibilidade portal foco">
+        <header>
+          <span class="badge purple">Sprint 4</span>
+          <span class="title">Modal, Button, Input, TextArea e Select</span>
+          <span class="file">src/components/ui/</span>
+        </header>
+        <div class="body">
+          <ul>
+            <li><strong><code class="inline">Modal.tsx</code>:</strong> renderiza via <code class="inline">createPortal(..., document.body)</code>, fecha com <kbd>Esc</kbd> ou clique fora (a menos que <code class="inline">busy</code> esteja ativo enquanto salva), prende a navegação de <kbd>Tab</kbd> dentro do modal (<em>focus trap</em>) e devolve o foco ao botão que abriu o modal ao fechar.</li>
+            <li><strong><code class="inline">Input.tsx</code>:</strong> fornece <code class="inline">Input</code>, <code class="inline">TextArea</code> e <code class="inline">Select</code> com <code class="inline">label</code>, <code class="inline">required</code>, mensagem de erro ligada via <code class="inline">aria-describedby</code> e <code class="inline">aria-invalid</code>.</li>
+            <li><strong><code class="inline">Button.tsx</code>:</strong> botão padronizado XP com variantes (<code class="inline">default</code>, <code class="inline">primary</code>, <code class="inline">danger</code>), estado <code class="inline">loading</code> e suporte a ícone.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <hr class="sep">
+
+    <!-- ===================== INTEGRAÇÃO API ===================== -->
+    <section id="jwt-auth">
+      <h2>Integração API · Autenticação JWT e Refresh <a class="anchor" href="#jwt-auth">#</a></h2>
+      <div class="topic-card" data-search="api jwt auth login refresh token bearer 401">
+        <header>
+          <span class="badge ok">API</span>
+          <span class="title">Login, Bearer Token e Renovação Automática</span>
+          <span class="file">AuthContext.tsx · userService.ts · api.ts · storage.ts</span>
+        </header>
+        <div class="body">
+          <p>O backend exige <code class="inline">Authorization: Bearer &lt;accessToken&gt;</code> em todas as rotas protegidas:</p>
+          <ol class="bullets">
+            <li>No login (<code class="inline">POST /api/v1/auth/login</code>) ou logo após o cadastro (<code class="inline">POST /api/v1/users</code> → login), salvamos o usuário, o <code class="inline">accessToken</code> e o <code class="inline">refreshToken</code> no <code class="inline">localStorage</code> (<code class="inline">storage.ts</code>).</li>
+            <li>A função central <code class="inline">request()</code> em <code class="inline">api.ts</code> injeta automaticamente <code class="inline">Authorization: Bearer ...</code> em todas as chamadas autenticadas.</li>
+            <li>Se a API responder <strong>401</strong> (token vencido), <code class="inline">refreshOnce()</code> chama <code class="inline">POST /api/v1/auth/refresh</code> uma única vez (evitando chamadas duplicadas), grava o novo par de tokens e repete a requisição original. Se o refresh também falhar, limpa a sessão e dispara <code class="inline">auth:expired</code> para voltar ao login.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="carregamento-board">
+      <h2>Carregamento único do quadro (<code class="inline">GET /boards/{boardId}</code>) <a class="anchor" href="#carregamento-board">#</a></h2>
+      <div class="topic-card" data-search="api get boards boardId carregamento unico colunas tarefas subtarefas">
+        <header>
+          <span class="method m-get">GET</span>
+          <span class="path">/api/v1/boards/{boardId}</span>
+          <span class="file">boardService.ts · BoardContext.tsx</span>
+        </header>
+        <div class="body">
+          <p>Antes das últimas alterações do backend, <code class="inline">GET /boards/{id}</code> trazia só metadados do quadro. Agora o backend devolve a árvore completa em <strong>uma única requisição</strong>:</p>
+          <pre><code>Board
+ └── columns[] (ordenadas por position)
+      └── tasks[] (ordenadas por position)
+           └── subtasks[] (ordenadas por position)</code></pre>
+          <p>Isso evita fazer dezenas de chamadas separadas (N+1) ao abrir o quadro: uma única requisição já popula todas as colunas, cards, prioridades, prazos, responsáveis e progresso de checklist.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="normalizacao">
+      <h2>Tradução Front ↔ Back (Normalização + <code class="inline">assigneeId</code>) <a class="anchor" href="#normalizacao">#</a></h2>
+      <div class="topic-card" data-search="api normalizacao mapeamento assigneeId username priority taskGroupId subtasks checklist">
+        <header>
+          <span class="badge ok">API</span>
+          <span class="title">Adaptadores entre o modelo Java/PostgreSQL e o React</span>
+          <span class="file">boardService.ts · taskService.ts · subtaskService.ts · BoardContext.tsx</span>
+        </header>
+        <div class="body">
+          <table>
+            <thead><tr><th>No Backend (API)</th><th>No Frontend (React)</th><th>Por que traduzimos</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>taskGroupId</code></td>
+                <td><code>columnId</code></td>
+                <td>O banco chama coluna de <em>task_group</em>; os componentes de UI já usavam <em>columnId</em>.</td>
+              </tr>
+              <tr>
+                <td><code>"LOW"</code> / <code>"MEDIUM"</code> / <code>"HIGH"</code></td>
+                <td><code>"low"</code> / <code>"medium"</code> / <code>"high"</code></td>
+                <td>O CSS (<code class="inline">.xp-priority-high</code>) e os rótulos da UI usam minúsculas; <code class="inline">toUiPriority</code> e <code class="inline">toApiPriority</code> convertem nos dois sentidos.</td>
+              </tr>
+              <tr>
+                <td><code>assigneeId</code> (UUID do usuário)</td>
+                <td><code>assigneeId</code> + <code>assignee</code> (username)</td>
+                <td>A API grava apenas o UUID do usuário no banco. Cruzamos <code class="inline">assigneeId</code> com a lista de membros do projeto (<code class="inline">membersById</code> no <code class="inline">BoardContext</code>) para exibir o nome humano no card e no modal.</td>
+              </tr>
+              <tr>
+                <td><code>subtasks[].description</code></td>
+                <td><code>checklist[].title</code></td>
+                <td><code class="inline">normalizeSubtask</code> converte <code class="inline">description</code> → <code class="inline">title</code> mantendo compatibilidade com <code class="inline">Checklist.tsx</code>.</td>
+              </tr>
+              <tr>
+                <td><code>dueDate</code> ISO-8601 (<code class="inline">2026-12-10T23:59:00</code>)</td>
+                <td>Input <code class="inline">yyyy-mm-dd</code> + exibição <code class="inline">dd/mm/aaaa</code></td>
+                <td>O formulário envia ISO-8601 para a API e formata em <code class="inline">pt-BR</code> só na hora de mostrar na tela.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="crud-cards-api">
+      <h2>Operações persistidas na API (Cards, Move e Subtasks) <a class="anchor" href="#crud-cards-api">#</a></h2>
+
+      <table>
+        <thead><tr><th>Ação na Interface</th><th>Endpoint chamado</th><th>Comportamento importante</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Criar card</td>
+            <td><span class="method m-post">POST</span> <code>/api/v1/tasks</code></td>
+            <td>Retorna <code>201</code> com o card salvo e o <strong>UUID definitivo do PostgreSQL</strong>. Não usamos mais ID temporário como definitivo.</td>
+          </tr>
+          <tr>
+            <td>Editar card</td>
+            <td><span class="method m-put">PUT</span> <code>/api/v1/tasks/{taskId}</code></td>
+            <td>Envia <code>title</code>, <code>description</code>, <code>priority</code>, <code>assigneeId</code> e <code>dueDate</code> e atualiza apenas o card alterado no estado.</td>
+          </tr>
+          <tr>
+            <td>Mover ou reordenar card</td>
+            <td><span class="method m-patch">PATCH</span> <code>/api/v1/tasks/{taskId}/move</code></td>
+            <td>Envia <code>{ taskGroupId, newPosition }</code>; o backend atualiza as posições das duas colunas dentro de uma transação.</td>
+          </tr>
+          <tr>
+            <td>Arquivar card</td>
+            <td><span class="method m-patch">PATCH</span> <code>/api/v1/tasks/{taskId}/archived</code></td>
+            <td>Retorna <code>204 No Content</code>; o card é removido da lista visível e as posições da coluna são reindexadas.</td>
+          </tr>
+          <tr>
+            <td>Checklist / Subtarefas</td>
+            <td>
+              <span class="method m-post">POST</span> <code>/api/v1/subtasks</code><br>
+              <span class="method m-patch">PATCH</span> <code>.../description</code> · <code>.../completion</code><br>
+              <span class="method m-delete">DELETE</span> <code>/api/v1/subtasks/{id}</code>
+            </td>
+            <td><code>syncSubtasksWithApi</code> compara a checklist anterior com a nova e envia apenas o que foi criado, editado, marcado ou removido.</td>
+          </tr>
+          <tr>
+            <td>Criar / Renomear / Arquivar coluna</td>
+            <td>
+              <span class="method m-post">POST</span> <code>/api/v1/task-groups</code><br>
+              <span class="method m-patch">PATCH</span> <code>.../rename</code> · <code>.../archive</code>
+            </td>
+            <td>Já conectados no <code>columnService.ts</code> e acionados via <code>BoardContext</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="otimista">
+      <h2>Estado otimista, Rollback e Fallback Mock <a class="anchor" href="#otimista">#</a></h2>
+      <div class="topic-card" data-search="api otimista rollback fallback mock erro 409 422 500">
+        <header>
+          <span class="badge ok">Boas práticas</span>
+          <span class="title">Como o sistema se comporta quando algo dá errado</span>
+          <span class="file">src/contexts/BoardContext.tsx · src/services/api.ts</span>
+        </header>
+        <div class="body">
+          <ul>
+            <li><strong>Por que atualização otimista?</strong> Se esperássemos a resposta HTTP antes de mover o card na tela, o card voltaria ao lugar original por 200ms e depois pularia para a nova coluna. Com a atualização otimista em <code class="inline">commitMove</code>, salvamos um snapshot <code class="inline">previousColumns</code>, movemos na hora na UI, chamamos <code class="inline">PATCH /tasks/{id}/move</code> e confirmamos o <code class="inline">columnId</code> e <code class="inline">position</code> vindos do backend.</li>
+            <li><strong>E se a API falhar (rede, 409, 422 ou 500)?</strong> Restauramos <code class="inline">setColumns(previousColumns)</code>, exibimos a mensagem de erro extraída de <code class="inline">messageFromBody</code> (incluindo erros de <code class="inline">fields</code>) e recarregamos o quadro (<code class="inline">loadBoard</code>) para garantir 100% de sincronia com o banco.</li>
+            <li><strong>Quando entra o Mock (<code class="inline">dataSource === 'mock'</code>)?</strong> Apenas em duas situações: ao abrir o <em>“Quadro de demonstração”</em> (<code class="inline">mock-board-1</code>) ou quando o servidor está fora do ar / retornando erro 5xx (<code class="inline">isApiUnavailableError</code>). Nesse modo, todas as ações funcionam em memória sem quebrar a apresentação mesmo sem internet/banco.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <hr class="sep">
+
+    <!-- ===================== ROTEIRO ===================== -->
+    <section id="roteiro">
+      <h2>Roteiro sugerido para demonstração ao professor <a class="anchor" href="#roteiro">#</a></h2>
+      <p class="lead">Sequência de 3 a 4 minutos que mostra todas as entregas das Sprints 3 e 4 funcionando na prática:</p>
+
+      <ol class="bullets">
+        <li><strong>Login JWT:</strong> entrar na aplicação e mostrar que a sessão usa token JWT no <code class="inline">Authorization: Bearer</code> (sem o antigo header inseguro).</li>
+        <li><strong>Detalhes do Projeto (<code class="inline">ProjectDetails</code>):</strong> abrir um projeto, mostrar as abas <em>Geral</em>, <em>Membros</em> e <em>Quadros</em>; criar um quadro novo em <strong>+ Novo Quadro</strong> e abri-lo.</li>
+        <li><strong>Colunas (Sprint 3):</strong> clicar em <strong>📋 Coluna</strong> e criar <em>“A Fazer”</em>, <em>“Em Andamento”</em> e <em>“Concluído”</em> (destacar que a coluna “Concluído” muda automaticamente para o tema verde). Mostrar o menu <strong>•••</strong> para renomear ou arquivar uma coluna.</li>
+        <li><strong>Cards + Modal + Campos (Sprint 4):</strong> clicar em <strong>+</strong> na coluna <em>“A Fazer”</em>, criar um card com título, descrição, prioridade <em>Alta</em>, responsável (membro do projeto) e prazo, além de marcar <em>“Adicionar checklist”</em> com 2 itens.</li>
+        <li><strong>Detalhes, Edição e Checklist:</strong> clicar no card criado, mostrar a aba <em>Checklist</em>, marcar um item como concluído e salvar; depois editar o card e mostrar a barra de progresso atualizada no <code class="inline">TaskCard</code> (<code class="inline">☑ 1/2</code>).</li>
+        <li><strong>Drag &amp; Drop + Persistência:</strong> arrastar o card para uma coluna vazia (<em>“Em Andamento”</em>), reordenar cards na mesma coluna e dar <strong>F5</strong> na página para provar ao professor que tudo veio persistido do PostgreSQL via <code class="inline">GET /api/v1/boards/{id}</code>.</li>
+        <li><strong>Arquivar card:</strong> abrir o modal e clicar em <em>Arquivar Tarefa</em>, mostrando que ele desaparece da coluna mantendo o contador atualizado.</li>
+      </ol>
+    </section>
+
+    <!-- ===================== PERGUNTAS ===================== -->
+    <section id="perguntas">
+      <h2>Perguntas prováveis do professor (clique para abrir a resposta) <a class="anchor" href="#perguntas">#</a></h2>
+
+      <details class="qa" open>
+        <summary>1. Como vocês controlam o estado do quadro sem passar props por vários níveis?</summary>
+        <div class="answer">
+          Usamos a <strong>Context API</strong> do React no <code class="inline">BoardContext.tsx</code>, consumida pelo hook <code class="inline">useBoard()</code>. Ele centraliza o quadro atual, a lista de colunas e tarefas, o estado de carregamento/erro e todas as operações (criar, editar, arquivar e mover). Qualquer componente filho como <code class="inline">Board</code>, <code class="inline">Column</code> ou <code class="inline">TaskModal</code> acessa direto pelo hook.
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>2. Como funciona o arrastar e soltar? Como resolveram o clique no card vs arraste e o drop em coluna vazia?</summary>
+        <div class="answer">
+          Usamos <code class="inline">@dnd-kit/core</code> e <code class="inline">@dnd-kit/sortable</code>. No <code class="inline">DndContext</code> (<code class="inline">Board.tsx</code>) configuramos o <code class="inline">PointerSensor</code> com distância mínima de 6px (<code class="inline">distance: 6</code>) e uma trava <code class="inline">draggedRef</code> no <code class="inline">TaskCard</code> — assim um clique rápido abre o modal e um arraste move o card sem abrir o modal ao soltar. Para funcionar em <strong>colunas vazias</strong>, cada <code class="inline">Column</code> também se registra como área de drop via <code class="inline">useDroppable({ id: "column-" + column.id })</code>.
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>3. O que é atualização otimista e o que acontece se o backend der erro ao mover um card?</summary>
+        <div class="answer">
+          Atualização otimista significa mover o card na tela instantaneamente para dar fluidez ao usuário, enquanto enviamos <code class="inline">PATCH /api/v1/tasks/{id}/move</code> para a API em paralelo. Antes de alterar o estado, o <code class="inline">BoardContext</code> guarda uma cópia anterior (<code class="inline">previousColumns</code>). Se a API falhar (ex.: 409, 422 ou queda de rede), fazemos <em>rollback</em> restaurando o estado anterior, mostramos o alerta de erro e recarregamos o quadro da API.
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>4. Por que o modal de criação de card envia UUID no responsável se o card mostra o nome do usuário?</summary>
+        <div class="answer">
+          Porque no banco relacional (<code class="inline">tasks.assignee_id</code>) a chave estrangeira aponta para o <code class="inline">UUID</code> do usuário em <code class="inline">users</code>, e não para o texto do <code class="inline">username</code>. Então na tela de <code class="inline">ProjectDetails</code> passamos os membros (<code class="inline">id</code> + <code class="inline">username</code>) para o <code class="inline">BoardProvider</code> e para o <code class="inline">TaskModal</code>: o select exibe o nome legível, envia o UUID para a API e o <code class="inline">BoardContext</code> faz a conversão inversa para mostrar o nome no card.
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>5. Por que o backend antigo não persistia o quadro ao dar F5 e como isso foi resolvido?</summary>
+        <div class="answer">
+          Antes, <code class="inline">GET /api/v1/boards/{id}</code> só retornava metadados do quadro (sem colunas nem cards) e <code class="inline">POST /api/v1/tasks</code> retornava <code class="inline">201</code> sem corpo. Na nova integração, <code class="inline">GET /boards/{id}</code> já traz o quadro completo com colunas, tarefas e subtarefas ordenadas, e <code class="inline">POST /tasks</code> retorna o objeto salvo com o UUID definitivo do PostgreSQL, permitindo editar, mover e gerenciar subtarefas logo após criar o card.
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>6. Como o frontend lida quando a API está desligada ou o token JWT expira?</summary>
+        <div class="answer">
+          Para token expirado (status <code class="inline">401</code>), o arquivo <code class="inline">api.ts</code> chama automaticamente <code class="inline">POST /api/v1/auth/refresh</code> (com controle <code class="inline">refreshPromise</code> para não duplicar chamadas), atualiza os tokens e repete a requisição. Já se a API estiver offline (erro de rede ou 5xx) ao carregar um quadro, o <code class="inline">BoardContext</code> entra em modo fallback usando os dados de exemplo do <code class="inline">MOCK_BOARD</code> e avisa na interface que está em modo demonstração.
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>7. Como a checklist (subtarefas) é salva na API?</summary>
+        <div class="answer">
+          Criamos o <code class="inline">subtaskService.ts</code> conectado aos endpoints <code class="inline">/api/v1/subtasks</code>. Quando o usuário salva um card ou salva alterações na aba Checklist, a função <code class="inline">syncSubtasksWithApi</code> compara a lista antiga com a nova e envia somente as operações necessárias: <code class="inline">POST</code> para itens novos, <code class="inline">PATCH .../completion</code> ou <code class="inline">.../description</code> para modificados e <code class="inline">DELETE</code> para removidos.
+        </div>
+      </details>
+    </section>
+
+    <footer>
+      <p><strong>XP Desk 2.0</strong> · Guia de estudos gerado com base nos arquivos reais do projeto
+      (<code class="inline">src/pages/ProjectDetails.tsx</code>, <code class="inline">src/components/kanban/*</code>,
+      <code class="inline">src/contexts/BoardContext.tsx</code>, <code class="inline">src/services/*</code> e relatório da API).</p>
+    </footer>
+
+  </main>
+</div>
+
+<script>
+  // ---------- Tema claro / escuro ----------
+  (function initTheme() {
+    const root = document.documentElement;
+    const KEY = 'xpdesk-study-theme';
+    const media = window.matchMedia('(prefers-color-scheme: light)');
+
+    const stored = localStorage.getItem(KEY);
+    root.dataset.theme = stored || (media.matches ? 'light' : 'dark');
+
+    const ICONS = {
+      dark: '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>',
+      light: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>'
+    };
+
+    const btn = document.getElementById('themeToggle');
+    const icon = document.getElementById('themeIcon');
+    const label = document.getElementById('themeLabel');
+
+    const paint = () => {
+      const isDark = root.dataset.theme === 'dark';
+      icon.innerHTML = isDark ? ICONS.dark : ICONS.light;
+      label.textContent = isDark ? 'Tema escuro' : 'Tema claro';
+      btn.setAttribute('aria-pressed', String(!isDark));
+    };
+
+    paint();
+
+    btn.addEventListener('click', () => {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(KEY, root.dataset.theme);
+      paint();
+    });
+  })();
+
+  // Botões de copiar nos blocos de código
+  document.querySelectorAll('pre:not(.tree)').forEach(pre => {
+    const btn = document.createElement('button');
+    btn.className = 'copy';
+    btn.textContent = 'copiar';
+    btn.addEventListener('click', () => {
+      const text = pre.querySelector('code')?.innerText ?? pre.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'copiado!';
+        setTimeout(() => (btn.textContent = 'copiar'), 1400);
+      });
+    });
+    pre.appendChild(btn);
+  });
+
+  // Scroll spy no sumário
+  const links = [...document.querySelectorAll('#toc a')];
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+  const spy = () => {
+    const pos = window.scrollY + 120;
+    let current = sections[0];
+    for (const s of sections) if (s.offsetTop <= pos) current = s;
+    if (!current) return;
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current.id));
+  };
+  window.addEventListener('scroll', spy, { passive: true });
+  spy();
+
+  // Filtro de tópicos e perguntas
+  const filter = document.getElementById('filter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('.topic-card, details.qa').forEach(el => {
+      const hay = ((el.dataset.search || '') + ' ' + el.innerText).toLowerCase();
+      el.style.display = !q || hay.includes(q) ? '' : 'none';
+    });
+  });
+</script>
+</body>
+</html>

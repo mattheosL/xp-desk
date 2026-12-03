@@ -8,10 +8,6 @@ import type {
   UpdateTaskInput,
 } from '../types/task';
 
-// ---------------------------------------------------------------------------
-// Task Service — chamadas à API REST para tarefas/cards (/api/v1/tasks)
-// ---------------------------------------------------------------------------
-
 export interface RawTaskResponse {
   id?: string;
   taskGroupId?: string;
@@ -72,7 +68,6 @@ export function normalizeTask(
   };
 }
 
-/** Lista tarefas de uma coluna. */
 export async function listTasksByColumn(taskGroupId: string): Promise<Task[]> {
   const response = await request<RawTaskResponse[]>(
     `/api/v1/tasks?taskGroupId=${encodeURIComponent(taskGroupId)}`,
@@ -81,7 +76,6 @@ export async function listTasksByColumn(taskGroupId: string): Promise<Task[]> {
   return response.map((item, index) => normalizeTask(item, { columnId: taskGroupId, position: index }));
 }
 
-/** Busca uma tarefa específica pelo ID. */
 export async function getTask(taskId: string): Promise<Task> {
   const response = await request<RawTaskResponse>(
     `/api/v1/tasks/${encodeURIComponent(taskId)}`,
@@ -89,7 +83,6 @@ export async function getTask(taskId: string): Promise<Task> {
   return normalizeTask(response, { id: taskId });
 }
 
-/** Cria uma nova tarefa (card) em uma coluna e retorna o card persistido com ID definitivo. */
 export async function createTask(
   data: CreateTaskInput,
   position?: number,
@@ -123,7 +116,6 @@ export async function createTask(
   });
 }
 
-/** Atualiza os campos editáveis de uma tarefa e retorna o card atualizado. */
 export async function updateTask(
   id: string,
   data: UpdateTaskInput,
@@ -155,7 +147,6 @@ export async function updateTask(
   });
 }
 
-/** Move ou reordena um card no quadro via PATCH /api/v1/tasks/{taskId}/move. */
 export async function moveTask(
   taskId: string,
   taskGroupId: string,
@@ -176,14 +167,12 @@ export async function moveTask(
   });
 }
 
-/** Arquivar uma tarefa. */
 export function archiveTask(id: string): Promise<void> {
   return request<void>(`/api/v1/tasks/${encodeURIComponent(id)}/archived`, {
     method: 'PATCH',
   });
 }
 
-/** Desarquivar (ativar) uma tarefa. */
 export function activateTask(id: string): Promise<void> {
   return request<void>(`/api/v1/tasks/${encodeURIComponent(id)}/activate`, {
     method: 'PATCH',

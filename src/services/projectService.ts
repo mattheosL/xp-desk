@@ -43,7 +43,7 @@ export async function getProjectById(id: string): Promise<Project> {
 }
 
 export async function listArchivedProjects(): Promise<Project[]> {
-  // O backend exige ?userId= neste endpoint (além do header X-User-Id).
+
   const userId = readSession()?.id ?? '';
   const items = await allPages<{
     id: string;
@@ -82,11 +82,6 @@ export function archiveProject(id: string) {
 export function canEdit(project: Project, userId?: string) {
   return project.ownerId === userId || project.role === 'OWNER' || project.role === 'ADMIN';
 }
-
-/* ------------------------------------------------------------------ */
-/* Dashboard: resumo de projetos (/api/v1/projects com X-User-Id)      */
-/* ------------------------------------------------------------------ */
-
 
 export type DataSource = 'api' | 'mock';
 
@@ -128,7 +123,6 @@ function mockTeam(
   ];
 }
 
-/** Dados simulados exibidos enquanto a API não responde. */
 export function buildMockProjectSummaries(userId: string, username: string): ProjectSummary[] {
   const team = mockTeam(userId, username);
   const asMember = (owner: ProjectMember): ProjectMember[] => [
@@ -150,7 +144,6 @@ export function buildMockProjectSummaries(userId: string, username: string): Pro
   ];
 }
 
-/* ---------- Normalização da resposta da API (tolerante ao formato) ---------- */
 
 type RawRecord = Record<string, unknown>;
 
@@ -275,7 +268,6 @@ function normalizeProject(raw: unknown, index: number, userId: string): ProjectS
   };
 }
 
-/** Busca os projetos do usuário na API; usa dados simulados se ela não responder. */
 export async function fetchProjectSummaries(
   userId: string,
   username: string,
@@ -303,14 +295,13 @@ export async function restoreProject(
   first: string,
   second?: string
 ): Promise<unknown | void> {
-  // Restauração pelo serviço original de projetos.
+ 
   if (second === undefined) {
     return projectRequest(`${base}/${first}/restore`, {
       method: 'PATCH',
     });
   }
 
-  // Restauração utilizada pelo Dashboard.
   await apiRequest<unknown>(
     `/projects/${encodeURIComponent(second)}`,
     {

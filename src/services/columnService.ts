@@ -5,16 +5,6 @@ import type {
   UpdateColumnInput,
 } from '../types/board';
 
-// ---------------------------------------------------------------------------
-// Column Service — chamadas à API REST para colunas (/api/v1/task-groups)
-//
-// Rotas confirmadas na documentação da API (if-project API):
-//   POST   /api/v1/task-groups
-//   PATCH  /api/v1/task-groups/{task_group_id}/rename
-//   PATCH  /api/v1/task-groups/{task_group_id}/move
-//   PATCH  /api/v1/task-groups/{task_group_id}/archive
-//   DELETE /api/v1/task-groups/{task_group_id}
-// ---------------------------------------------------------------------------
 
 interface RawColumnIdResponse {
   id?: string;
@@ -25,7 +15,6 @@ interface RawColumnIdResponse {
   tasks?: Column['tasks'];
 }
 
-/** Criar uma nova coluna (task_group). */
 export async function createColumn(data: CreateColumnInput): Promise<Column> {
   const position = data.position ?? 0;
   const response = await request<RawColumnIdResponse>('/api/v1/task-groups', {
@@ -47,7 +36,6 @@ export async function createColumn(data: CreateColumnInput): Promise<Column> {
   };
 }
 
-/** Atualizar o nome de uma coluna. */
 export async function updateColumn(
   id: string,
   data: UpdateColumnInput,
@@ -62,7 +50,6 @@ export async function updateColumn(
   return { id: response?.id ?? id };
 }
 
-/** Mover uma coluna para uma nova posição. */
 export async function moveColumn(
   id: string,
   position: number,
@@ -85,7 +72,6 @@ export async function moveColumn(
   return { id: response?.id ?? id };
 }
 
-/** Arquivar uma coluna. */
 export async function archiveColumn(id: string): Promise<void> {
   await request<RawColumnIdResponse | void>(
     `/api/v1/task-groups/${encodeURIComponent(id)}/archive`,
@@ -95,7 +81,6 @@ export async function archiveColumn(id: string): Promise<void> {
   );
 }
 
-/** Excluir uma coluna permanentemente. */
 export async function deleteColumn(id: string): Promise<void> {
   await request<RawColumnIdResponse | void>(
     `/api/v1/task-groups/${encodeURIComponent(id)}`,

@@ -7,22 +7,16 @@ export const CHECKLIST_ITEM_MAX = 100;
 interface ChecklistProps {
   items: SubTask[];
   onChange: (items: SubTask[]) => void;
-  /** Só permite marcar/desmarcar (sem adicionar, renomear ou remover). */
   readOnly?: boolean;
   disabled?: boolean;
 }
 
-/** Quantos itens estão concluídos e o percentual (usado também no TaskCard). */
 export function checklistProgress(items: SubTask[] = []) {
   const done = items.filter((item) => item.completed).length;
   const total = items.length;
   return { done, total, percent: total ? Math.round((done / total) * 100) : 0 };
 }
 
-/**
- * Checklist (subtarefas) de um card.
- * Estado controlado: quem usa decide onde persistir (contexto / API).
- */
 export function Checklist({ items, onChange, readOnly = false, disabled = false }: ChecklistProps) {
   const baseId = useId();
   const [draft, setDraft] = useState('');
@@ -54,7 +48,6 @@ export function Checklist({ items, onChange, readOnly = false, disabled = false 
       return;
     }
 
-    // TODO(API): POST /api/v1/subtasks quando a checklist for persistida no backend.
     onChange([...items, { id: `local-st-${crypto.randomUUID()}`, title, completed: false }]);
     setDraft('');
     setError('');
@@ -111,7 +104,7 @@ export function Checklist({ items, onChange, readOnly = false, disabled = false 
       </ul>
 
       {!readOnly && (
-        // Não é um <form> porque a checklist fica dentro do formulário do TaskModal.
+       
         <div className="xp-checklist-add">
           <input
             type="text"

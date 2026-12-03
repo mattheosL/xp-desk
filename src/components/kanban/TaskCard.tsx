@@ -16,7 +16,6 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: 'Baixa',
 };
 
-/** Data de prazo formatada e se já venceu (compara só o dia). */
 export function dueDateInfo(dueDate: string | null) {
   const date = dueDate ? new Date(dueDate) : null;
   if (!date || Number.isNaN(date.getTime())) return null;
@@ -33,7 +32,6 @@ export function dueDateInfo(dueDate: string | null) {
   };
 }
 
-/** Avatar de usuário no estilo XP (usado no card e no modal). */
 export function UserAvatar({ size = 30 }: { size?: number }) {
   return (
     <svg viewBox="0 0 32 36" width={size} height={Math.round(size * 1.13)} aria-hidden="true">
@@ -47,20 +45,19 @@ export function UserAvatar({ size = 30 }: { size?: number }) {
 }
 
 export function TaskCard({ task, onClick }: TaskCardProps) {
-  // ID no formato combinado com o Board: "task-{id}"
+ 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: `task-${task.id}`,
     data: { type: 'task', task },
   });
 
-  // Evita abrir o modal no "click" que o navegador dispara ao soltar o card.
   const draggedRef = useRef(false);
   useEffect(() => {
     if (isDragging) {
       draggedRef.current = true;
       return;
     }
-    // Solta a trava depois do click pós-drop (ou se o drop foi fora do card).
+    
     const timer = window.setTimeout(() => {
       draggedRef.current = false;
     }, 0);
@@ -80,7 +77,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    // Enter abre o card; Espaço (e setas) ficam para o arraste por teclado do dnd-kit.
+    
     if (event.key === 'Enter') return;
     listeners?.onKeyDown?.(event);
   }

@@ -8,10 +8,6 @@ import { Checklist, checklistProgress } from './Checklist';
 import { PRIORITY_LABELS, UserAvatar, dueDateInfo } from './TaskCard';
 import '../../css/TaskModal.css';
 
-// ---------------------------------------------------------------------------
-// Estado de abertura do modal (controlado por quem renderiza o quadro)
-// ---------------------------------------------------------------------------
-
 export type TaskModalState =
   | { mode: 'view'; taskId: string }
   | { mode: 'edit'; taskId: string }
@@ -21,13 +17,8 @@ export type TaskModalState =
 interface TaskModalProps {
   state: TaskModalState;
   onClose: () => void;
-  /** Membros do projeto que podem ser responsáveis (UUID + username). */
   assigneeOptions?: AssigneeOption[];
 }
-
-// ---------------------------------------------------------------------------
-// Formulário e validação
-// ---------------------------------------------------------------------------
 
 export const TITLE_MIN = 3;
 export const TITLE_MAX = 100;
@@ -40,7 +31,7 @@ interface TaskFormValues {
   description: string;
   priority: TaskPriority;
   assigneeId: string;
-  dueDate: string; // yyyy-mm-dd ('' = sem prazo)
+  dueDate: string; 
   columnId: string;
   withChecklist: boolean;
   checklist: SubTask[];
@@ -60,7 +51,6 @@ function todayInput(): string {
   return toDateInput(new Date().toISOString());
 }
 
-/** Regras de validação do card (exportada para testes/reuso). */
 export function validateTaskForm(
   values: TaskFormValues,
   options: { columnIds: string[]; assigneeIds: string[]; originalDueDate?: string },
@@ -88,7 +78,6 @@ export function validateTaskForm(
     if (!valid) {
       errors.dueDate = 'Informe uma data válida.';
     } else if (values.dueDate < todayInput() && values.dueDate !== options.originalDueDate) {
-      // Um prazo já vencido pode ser mantido na edição, mas não escolhido de novo.
       errors.dueDate = 'O prazo não pode ser uma data passada.';
     }
   }
@@ -130,10 +119,6 @@ function sameChecklist(a: SubTask[], b: SubTask[]) {
     a.every((item, i) => item.id === b[i].id && item.completed === b[i].completed && item.title === b[i].title);
 }
 
-// ---------------------------------------------------------------------------
-// Componente
-// ---------------------------------------------------------------------------
-
 export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalProps) {
   const { columns, addTask, updateTask, saveTaskChecklist, moveTask, archiveTask } = useBoard();
 
@@ -144,7 +129,6 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
 
-  // Rascunho da tela de detalhes (só aplica em "Salvar Alterações").
   const [tab, setTab] = useState<'info' | 'checklist'>('info');
   const [draftChecklist, setDraftChecklist] = useState<SubTask[]>([]);
   const [moveTo, setMoveTo] = useState('');
@@ -188,7 +172,6 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
     setSaveError('');
   }
 
-  // Reinicia o formulário sempre que o modal abre com outro card / modo.
   const stateKey = state ? `${state.mode}:${taskId ?? ('columnId' in state ? state.columnId : '')}` : '';
   useEffect(() => {
     if (!state) return;
@@ -198,10 +181,8 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
     setErrors({});
     setSubmitted(false);
     resetDetails(task);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stateKey]);
 
-  // O card foi removido/arquivado enquanto o modal estava aberto.
   useEffect(() => {
     if (state && state.mode !== 'create' && !task) onClose();
   }, [state, task, onClose]);
@@ -217,7 +198,6 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
   function setField<K extends keyof TaskFormValues>(field: K, value: TaskFormValues[K]) {
     const next = { ...values, [field]: value };
     setValues(next);
-    // Depois da primeira tentativa de salvar, revalida enquanto o usuário digita.
     if (submitted) setErrors(validateTaskForm(next, validationOptions));
   }
 
@@ -281,8 +261,6 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
       setSaving(false);
     }
   }
-
-  // ---- Detalhes do Card (imagens 4 e 5) -----------------------------------
 
   if (mode === 'view' && task) {
     const due = dueDateInfo(task.dueDate);
@@ -486,9 +464,7 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
       </Modal>
     );
   }
-
-  // ---- Criar / Editar Card (imagem 2) -------------------------------------
-
+  
   const isCreate = mode === 'create';
   const formId = 'xp-task-form';
   const cancel = () => (isCreate || !task ? onClose() : backToDetails());

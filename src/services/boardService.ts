@@ -7,10 +7,6 @@ import type {
   UpdateBoardInput,
 } from '../types/board';
 
-// ---------------------------------------------------------------------------
-// Board Service — chamadas à API REST para quadros (/api/v1/boards)
-// ---------------------------------------------------------------------------
-
 interface RawColumnResponse {
   id?: string;
   boardId?: string;
@@ -89,7 +85,6 @@ export async function listBoards(projectId: string): Promise<Board[]> {
   return items.map((item) => normalizeBoard(item, { projectId }));
 }
 
-/** Buscar um quadro pelo ID. */
 export async function getBoard(boardId: string): Promise<Board> {
   const response = await request<RawBoardResponse>(
     `/api/v1/boards/${encodeURIComponent(boardId)}`,
@@ -97,7 +92,6 @@ export async function getBoard(boardId: string): Promise<Board> {
   return normalizeBoard(response, { id: boardId });
 }
 
-/** Criar um novo quadro. */
 export async function createBoard(data: CreateBoardInput): Promise<Board> {
   const response = await request<RawBoardResponse>('/api/v1/boards', {
     method: 'POST',
@@ -114,7 +108,6 @@ export async function createBoard(data: CreateBoardInput): Promise<Board> {
   });
 }
 
-/** Atualizar nome e/ou cor de um quadro. */
 export async function updateBoard(
   id: string,
   data: UpdateBoardInput,
@@ -138,14 +131,12 @@ export async function updateBoard(
   });
 }
 
-/** Excluir um quadro. */
 export function deleteBoard(id: string): Promise<void> {
   return request<void>(`/api/v1/boards/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
 }
 
-/** Duplicar um quadro existente. */
 export async function duplicateBoard(
   id: string,
   newBoardName = 'Cópia do quadro',

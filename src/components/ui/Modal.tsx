@@ -7,23 +7,14 @@ interface ModalProps {
   title: string;
   children: ReactNode;
   onClose: () => void;
-  /** Conteúdo fixo no rodapé (ex.: botões de ação). */
   footer?: ReactNode;
-  /** Largura máxima da janela. */
   size?: 'sm' | 'md' | 'lg' | 'xl';
-  /** Impede fechar pelo Esc / clique fora (ex.: enquanto salva). */
   busy?: boolean;
 }
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/**
- * Janela modal no estilo Windows XP.
- * - Renderizada em portal sobre a página, com fundo escurecido.
- * - Fecha com Esc, clique fora ou botão "X".
- * - Mantém o foco dentro da janela e devolve ao elemento de origem ao fechar.
- */
 export function Modal({
   isOpen,
   title,
@@ -45,7 +36,7 @@ export function Modal({
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const node = windowRef.current;
-    // Prioriza [data-autofocus]; senão, o primeiro campo (sem contar o botão "X").
+    
     const first =
       node?.querySelector<HTMLElement>('[data-autofocus]') ??
       node?.querySelector<HTMLElement>('.window-body ' + FOCUSABLE.split(', ').join(', .window-body '));

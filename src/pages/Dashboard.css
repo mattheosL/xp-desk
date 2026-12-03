@@ -1,4 +1,3 @@
-/* Dashboard — painéis no estilo das janelas do Windows XP */
 
 .dashboard {
   --xp-bar-top: #3d86ec;
@@ -12,8 +11,6 @@
   gap: 24px;
   color: var(--xp-text);
 }
-
-/* ---------- Hero ---------- */
 
 .dash-hero {
   display: flex;

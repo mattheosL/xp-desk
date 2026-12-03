@@ -18,7 +18,6 @@ interface BoardProps {
   boardOptions?: { id: string; name: string }[];
   onBoardChange?: (id: string) => void;
   onTaskClick?: (task: Task) => void;
-  /** Abre o TaskModal em modo "criar" (Membro 4). Sem coluna = primeira coluna. */
   onCreateTask?: (columnId?: string) => void;
 }
 

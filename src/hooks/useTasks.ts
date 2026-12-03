@@ -2,10 +2,6 @@ import { useCallback, useMemo } from 'react';
 import { useBoard } from './useBoard';
 import type { Task } from '../types/task';
 
-/**
- * Hook auxiliar para operações relacionadas a tarefas.
- * Extrai dados e funções do BoardContext sem duplicar estado.
- */
 export function useTasks() {
   const {
     columns,
@@ -16,7 +12,6 @@ export function useTasks() {
     reorderTask,
   } = useBoard();
 
-  /** Retorna as tarefas de uma coluna específica, ordenadas por posição. */
   const getTasksByColumn = useCallback(
     (columnId: string): Task[] => {
       const col = columns.find((c) => c.id === columnId);
@@ -26,7 +21,6 @@ export function useTasks() {
     [columns],
   );
 
-  /** Encontra uma tarefa pelo ID em qualquer coluna. */
   const getTaskById = useCallback(
     (taskId: string): Task | undefined => {
       for (const col of columns) {
@@ -38,7 +32,6 @@ export function useTasks() {
     [columns],
   );
 
-  /** Lista todas as tarefas de todas as colunas. */
   const allTasks = useMemo<Task[]>(
     () => columns.flatMap((col) => col.tasks),
     [columns],

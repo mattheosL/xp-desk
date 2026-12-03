@@ -5,7 +5,7 @@ export async function loginUser(input: {
   email: string;
   password: string;
 }): Promise<AuthResponse> {
-  // Remove "mailto:" de e-mails colados a partir de links.
+
   const email = input.email.trim().replace(/^mailto:/i, '');
   const data = await request<AuthResponse>(
     '/api/v1/auth/login',
@@ -37,8 +37,6 @@ export async function createUser(input: {
 
   return { id: String(created.id) };
 }
-
-// ── User management ──
 
 export async function updateUser(
   userId: string,

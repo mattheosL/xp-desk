@@ -1,12 +1,6 @@
 import type { Board, BoardColumn } from '../types/board';
 import type { Task, SubTask } from '../types/task';
 
-// ---------------------------------------------------------------------------
-// Dados fictícios para desenvolvimento e fallback quando a API está offline.
-// Origem dos dados é sempre identificável pelo prefixo "mock-" nos IDs.
-// ---------------------------------------------------------------------------
-
-// ---- SubTasks (checklist) ------------------------------------------------
 
 const checklistDesign: SubTask[] = [
   { id: 'mock-st-1', title: 'Criar wireframe mobile', completed: true },
@@ -19,10 +13,8 @@ const checklistApi: SubTask[] = [
   { id: 'mock-st-5', title: 'Testar autenticação JWT', completed: false },
 ];
 
-// ---- Tasks ---------------------------------------------------------------
-
 export const MOCK_TASKS: Task[] = [
-  // Coluna: A Fazer
+
   {
     id: 'mock-task-1',
     title: 'Configurar variáveis de ambiente',
@@ -86,7 +78,6 @@ export const MOCK_TASKS: Task[] = [
     checklist: [],
   },
 
-  // Coluna: Em Revisão
   {
     id: 'mock-task-6',
     title: 'Formulário de criação de projeto',
@@ -112,7 +103,6 @@ export const MOCK_TASKS: Task[] = [
     checklist: [],
   },
 
-  // Coluna: Concluído
   {
     id: 'mock-task-8',
     title: 'Setup do projeto com Vite',
@@ -138,8 +128,6 @@ export const MOCK_TASKS: Task[] = [
     checklist: [],
   },
 ];
-
-// ---- Columns -------------------------------------------------------------
 
 function tasksForColumn(columnId: string): Task[] {
   return MOCK_TASKS
@@ -181,8 +169,6 @@ export const MOCK_COLUMNS: BoardColumn[] = [
     tasks: tasksForColumn('mock-col-4'),
   },
 ];
-
-// ---- Board ---------------------------------------------------------------
 
 export const MOCK_BOARD: Board = {
   id: 'mock-board-1',
