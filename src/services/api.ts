@@ -1,4 +1,11 @@
-import { readSession, clearSession } from '../utils/storage';
+import {
+  readAccessToken,
+  readRefreshToken,
+  readSession,
+  writeAccessToken,
+  writeRefreshToken,
+  clearSession,
+} from '../utils/storage';
 
 export class ApiError extends Error {
   constructor(
@@ -25,9 +32,17 @@ function messageFromBody(body: string, status: number): string {
     }
     if (parsed && typeof parsed === 'object') {
       const record = parsed as Record<string, unknown>;
+      const fields =
+        record.fields && typeof record.fields === 'object'
+          ? Object.values(record.fields as Record<string, unknown>)
+              .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+          : [];
       const candidate = record.message ?? record.error ?? record.detail;
       if (typeof candidate === 'string' && candidate.trim()) {
-        return candidate;
+        return fields.length ? `${candidate}: ${fields.join(' ')}` : candidate;
+      }
+      if (fields.length) {
+        return fields.join(' ');
       }
       const firstString = Object.values(record).find(
         (value) => typeof value === 'string' && value.trim(),
@@ -46,6 +61,46 @@ function messageFromBody(body: string, status: number): string {
 }
 
 
+let refreshPromise: Promise<string> | null = null;
+
+async function refreshAccessToken(): Promise<string> {
+  const refreshToken = readRefreshToken();
+  if (!refreshToken) {
+    throw new ApiError('Sessão expirada. Faça login novamente.', 401);
+  }
+
+  const response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+
+  if (!response.ok) {
+    clearSession();
+    throw new ApiError('Sessão expirada. Faça login novamente.', 401);
+  }
+
+  const data = (await response.json()) as {
+    accessToken: string;
+    refreshToken: string;
+  };
+
+  writeAccessToken(data.accessToken);
+  if (data.refreshToken) {
+    writeRefreshToken(data.refreshToken);
+  }
+  return data.accessToken;
+}
+
+function refreshOnce(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = refreshAccessToken().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
 export async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -57,7 +112,10 @@ export async function request<T>(
   }
 
   if (auth) {
-    // O backend identifica o usuário pelo header X-User-Id (não há JWT).
+    const token = readAccessToken();
+    if (token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
     const user = readSession();
     if (user && !headers.has('X-User-Id')) {
       headers.set('X-User-Id', user.id);
@@ -72,6 +130,18 @@ export async function request<T>(
       'Não foi possível conectar ao servidor. Confirme se o backend está ativo.',
       0,
     );
+  }
+
+  if (response.status === 401 && auth && readRefreshToken()) {
+    try {
+      const newToken = await refreshOnce();
+      headers.set('Authorization', `Bearer ${newToken}`);
+      response = await fetch(`${API_URL}${path}`, { ...options, headers });
+    } catch {
+      clearSession();
+      window.dispatchEvent(new CustomEvent('auth:expired'));
+      throw new ApiError('Sessão expirada. Faça login novamente.', 401);
+    }
   }
 
   if (response.status === 401 && auth) {
@@ -114,6 +184,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   signal?.addEventListener('abort', () => controller.abort());
 
   const headers: Record<string, string> = { Accept: 'application/json' };
+  const token = readAccessToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
   if (userId) headers['X-User-Id'] = userId;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 

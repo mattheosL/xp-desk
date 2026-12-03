@@ -1,6 +1,6 @@
-import { useNavigate } from 'react-router-dom';
-import { FiLogOut } from 'react-icons/fi';
-import { useAuth } from '../../hooks/useAuth';
+//import { useNavigate } from 'react-router-dom';
+//import { FiLogOut } from 'react-icons/fi';
+//import { useAuth } from '../../hooks/useAuth';
 import type { AuthUser } from '../../types/user';
 import { Brand } from './Brand';
 
@@ -9,13 +9,10 @@ interface HeaderProps {
 }
 
 export function Header({ user }: HeaderProps) {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
+  //const { logout } = useAuth();
+  //const navigate = useNavigate();
 
-  function handleLogout() {
-    logout();
-    navigate('/login', { replace: true });
-  }
+  
 
   return (
     <header className="app-header">
@@ -27,9 +24,7 @@ export function Header({ user }: HeaderProps) {
           </span>
           <span className="user-name">{user?.username}</span>
         </div>
-        <button type="button" className="logout-button" onClick={handleLogout}>
-          Sair<FiLogOut aria-hidden="true" />
-        </button>
+        
       </div>
     </header>
   );

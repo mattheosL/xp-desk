@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useDroppable } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useBoard } from '../../hooks/useBoard';
 import type { BoardColumn } from '../../types/board';
 import type { Task } from '../../types/task';
@@ -38,13 +40,24 @@ export function Column({ column, onTaskClick, onCreateTask }: ColumnProps) {
     [column.tasks],
   );
 
+  const { setNodeRef, isOver } = useDroppable({
+    id: `column-${column.id}`,
+    data: { type: 'column', column },
+  });
+
   const variantClass = isDoneColumn(column.name)
     ? 'xp-column--green'
     : 'xp-column--blue';
 
+  const taskItemIds = useMemo(
+    () => orderedTasks.map((task) => `task-${task.id}`),
+    [orderedTasks],
+  );
+
   return (
     <section
-      className={`xp-column ${variantClass}`}
+      ref={setNodeRef}
+      className={`xp-column ${variantClass}${isOver ? ' xp-column--drag-over' : ''}`}
       aria-label={`Coluna ${column.name}`}
     >
       <ColumnHeader
@@ -58,19 +71,21 @@ export function Column({ column, onTaskClick, onCreateTask }: ColumnProps) {
       />
 
       <div className="xp-column__body">
-        {orderedTasks.length === 0 && !isAddingCard ? (
-          <p className="xp-column__empty">Nenhuma tarefa nesta coluna.</p>
-        ) : (
-          <div className="xp-column__cards">
-            {orderedTasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                onClick={() => onTaskClick?.(task)}
-              />
-            ))}
-          </div>
-        )}
+        <SortableContext items={taskItemIds} strategy={verticalListSortingStrategy}>
+          {orderedTasks.length === 0 && !isAddingCard ? (
+            <p className="xp-column__empty">Nenhuma tarefa nesta coluna.</p>
+          ) : (
+            <div className="xp-column__cards">
+              {orderedTasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onClick={() => onTaskClick?.(task)}
+                />
+              ))}
+            </div>
+          )}
+        </SortableContext>
 
         {isAddingCard && (
           <AddCardForm

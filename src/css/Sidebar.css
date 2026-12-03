@@ -1,4 +1,10 @@
 .app-sidebar {
+  position: sticky;
+  top: 66px;
+  align-self: start;
+  height: calc(100vh - 66px);
+  overflow-y: auto;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   padding: 27px 14px 18px;
@@ -68,6 +74,7 @@
 
 .sidebar-link--logout:hover {
   background: #eaf3ff;
+  border-color: #8fb4db;
   color: #1d4a7a;
 }
 
@@ -116,7 +123,7 @@
 } */
 
 .sidebar-version {
-  margin: auto 4px 0;
+  margin: 12px 4px 0;
   padding-top: 15px;
   color: #9aa8b7;
   font-size: 8px;
@@ -124,8 +131,18 @@
   letter-spacing: 0.8px;
 }
 
+.sidebar-version:empty {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .app-sidebar {
+    position: static;
+    height: auto;
+    overflow-y: visible;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
     padding: 10px 12px;
     border-right: 0;
     border-bottom: 1px solid #dce5ee;
@@ -138,6 +155,8 @@
   }
 
   .sidebar-nav {
+    flex: 1;
+    min-width: 0;
     flex-direction: row;
     gap: 5px;
     overflow-x: auto;
@@ -149,6 +168,11 @@
     gap: 6px;
     padding: 0 9px;
     font-size: 10px;
+  }
+
+  .sidebar-link--logout {
+    margin-top: 0;
+    width: auto;
   }
 
   .sidebar-link .nav-soon {

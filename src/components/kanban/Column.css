@@ -45,6 +45,12 @@
   color: #143d1a;
 }
 
+.xp-column--drag-over {
+  outline: 2px dashed #2866c7;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px rgba(40, 102, 199, 0.18);
+}
+
 /* Cabeçalho da coluna igual à Imagem 1 */
 .xp-column__header {
   display: flex;

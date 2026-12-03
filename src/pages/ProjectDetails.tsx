@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { FiArrowLeft, FiFolder } from 'react-icons/fi';
 import { getProjectById, listBoards, listMembers } from '../services/projectService';
+import { createBoard } from '../services/boardService';
 import type { Project, ProjectBoard, ProjectMember } from '../types/project';
+import type { AssigneeOption } from '../types/task';
 import { BoardProvider } from '../contexts/BoardContext';
 import { useBoard } from '../hooks/useBoard';
 import { Board } from '../components/kanban/Board';
@@ -21,6 +23,10 @@ export function ProjectDetails() {
   const [members, setMembers] = useState<ProjectMember[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const [newBoardName, setNewBoardName] = useState('');
+  const [creatingBoard, setCreatingBoard] = useState(false);
+  const [boardError, setBoardError] = useState('');
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -50,18 +56,56 @@ export function ProjectDetails() {
       active = false;
     };
   }, [projectId]);
+  const memberOptions: AssigneeOption[] = members
+    .map(member => ({
+      id: member.userId || member.id,
+      username: member.username,
+    }))
+    .filter(member => Boolean(member.id && member.username));
+
+  async function handleCreateBoard(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!projectId) return;
+
+    const cleanName = newBoardName.trim();
+    if (cleanName.length < 3 || cleanName.length > 30) {
+      setBoardError('O nome do quadro deve ter entre 3 e 30 caracteres.');
+      return;
+    }
+
+    setBoardError('');
+    setCreatingBoard(true);
+    try {
+      const created = await createBoard({ name: cleanName, projectId });
+      setBoards(prev => [
+        ...prev,
+        {
+          id: created.id,
+          name: created.name,
+          colorHex: created.colorHex,
+          isArchived: created.isArchived,
+        },
+      ]);
+      setNewBoardName('');
+    } catch (err) {
+      setBoardError(err instanceof Error ? err.message : 'Erro ao criar quadro.');
+    } finally {
+      setCreatingBoard(false);
+    }
+  }
+
   if (boardId && project) {
     const validBoard = boardId === MOCK_BOARD.id || boards.some(item => item.id === boardId && !item.isArchived);
     return (
       <div className="projects-page xp-project-details xp-board-page">
         <Link to={`/app/projetos/${projectId}`} onClick={() => setTab('Quadros')}>← Voltar aos quadros</Link>
         {validBoard ? (
-          <BoardProvider key={`${projectId}:${boardId}`}>
+          <BoardProvider key={`${projectId}:${boardId}`} members={memberOptions}>
             <ProjectBoardView
               boardId={boardId}
               boards={boards.filter(item => !item.isArchived)}
               projectId={projectId!}
-              memberNames={members.map(member => member.username).filter(Boolean)}
+              members={memberOptions}
             />
           </BoardProvider>
         ) : <p role="alert">Quadro não encontrado ou arquivado neste projeto.</p>}
@@ -102,6 +146,21 @@ export function ProjectDetails() {
         {activeTab === 'Quadros' && <>
         <section className="projects-archive">
           <h2>Quadros ({boards.length})</h2>
+          <form className="kanban-board-controls" onSubmit={handleCreateBoard} style={{ marginBottom: '12px' }}>
+            <input
+              type="text"
+              placeholder="Nome do novo quadro (3 a 30 caracteres)"
+              aria-label="Nome do novo quadro"
+              value={newBoardName}
+              maxLength={30}
+              disabled={creatingBoard}
+              onChange={event => setNewBoardName(event.target.value)}
+            />
+            <button type="submit" disabled={creatingBoard}>
+              {creatingBoard ? 'Criando...' : '+ Novo Quadro'}
+            </button>
+          </form>
+          {boardError && <p className="projects-error" role="alert">{boardError}</p>}
           {boards.map(b => <div className="archive-row" key={b.id}>
             <strong>{b.name}</strong>
             {!b.isArchived && <Link to={`/app/projetos/${projectId}/quadros/${b.id}`}>Abrir quadro</Link>}
@@ -142,10 +201,10 @@ interface ProjectBoardViewProps {
   boardId: string;
   boards: ProjectBoard[];
   projectId: string;
-  memberNames: string[];
+  members: AssigneeOption[];
 }
 
-function ProjectBoardView({ boardId, boards, projectId, memberNames }: ProjectBoardViewProps) {
+function ProjectBoardView({ boardId, boards, projectId, members }: ProjectBoardViewProps) {
   const navigate = useNavigate();
   const { loadBoard, loading, error, board, dataSource } = useBoard();
 
@@ -181,7 +240,7 @@ function ProjectBoardView({ boardId, boards, projectId, memberNames }: ProjectBo
         />
       )}
 
-      <TaskModal state={taskModal} onClose={closeTaskModal} assigneeOptions={memberNames} />
+      <TaskModal state={taskModal} onClose={closeTaskModal} assigneeOptions={members} />
     </div>
   );
 }

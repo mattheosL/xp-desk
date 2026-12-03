@@ -1,6 +1,16 @@
-import { DndContext, type DragEndEvent } from '@dnd-kit/core';
+import { useState } from 'react';
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useBoard } from '../../hooks/useBoard';
 import { Column } from './Column';
+import { ColumnFormModal } from './ColumnFormModal';
 import type { Task } from '../../types/task';
 import '../../css/Board.css';
 
@@ -14,6 +24,12 @@ interface BoardProps {
 
 export function Board({ onTaskClick, onCreateTask, boardOptions = [], onBoardChange }: BoardProps) {
   const { board, columns, moveTask, loadBoard } = useBoard();
+  const [isCreateColumnOpen, setIsCreateColumnOpen] = useState(false);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   function handleDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
@@ -35,14 +51,13 @@ export function Board({ onTaskClick, onCreateTask, boardOptions = [], onBoardCha
     const targetIndex = target.tasks.findIndex(task => targetId === `task-${task.id}`);
     const position = targetIndex === -1 ? target.tasks.length : targetIndex;
 
-    // TODO: a persistência da movimentação depende do endpoint da API.
-    moveTask(taskId, source.id, target.id, position);
+    void moveTask(taskId, source.id, target.id, position).catch(() => {});
   }
 
   if (!board) return null;
 
   return (
-    <DndContext onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
       <section className="kanban-board" aria-label={`Quadro ${board.name}`}>
         <header className="kanban-board-heading">
           <div className="kanban-toolbar">
@@ -55,7 +70,11 @@ export function Board({ onTaskClick, onCreateTask, boardOptions = [], onBoardCha
               <span aria-hidden="true">📑</span> Novo Card
             </button>
 
-            <button type="button" disabled title="Aguardando integração do modal de colunas">
+            <button
+              type="button"
+              onClick={() => setIsCreateColumnOpen(true)}
+              title="Criar uma nova coluna"
+            >
               <span aria-hidden="true">📋</span> Coluna
             </button>
 
@@ -93,6 +112,12 @@ export function Board({ onTaskClick, onCreateTask, boardOptions = [], onBoardCha
           {!columns.length && <p className="kanban-board-empty">Nenhuma coluna cadastrada neste quadro.</p>}
         </div>
       </section>
+
+      <ColumnFormModal
+        isOpen={isCreateColumnOpen}
+        boardId={board.id}
+        onClose={() => setIsCreateColumnOpen(false)}
+      />
     </DndContext>
   );
 }

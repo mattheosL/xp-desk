@@ -1,6 +1,7 @@
 import {
   createContext,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -8,11 +9,18 @@ import {
 } from 'react';
 
 import type { Board, Column, CreateColumnInput } from '../types/board';
-import type { Task, CreateTaskInput, UpdateTaskInput, TaskLocalFields } from '../types/task';
+import type {
+  AssigneeOption,
+  CreateTaskInput,
+  SubTask,
+  Task,
+  UpdateTaskInput,
+} from '../types/task';
 
 import { ApiError } from '../services/api';
 import * as boardService from '../services/boardService';
 import * as columnService from '../services/columnService';
+import * as subtaskService from '../services/subtaskService';
 import * as taskService from '../services/taskService';
 import type { DataSource } from '../services/projectService';
 
@@ -44,16 +52,15 @@ export interface BoardContextValue {
   // Tarefas
   addTask: (columnId: string, data: CreateTaskInput) => Promise<void>;
   updateTask: (id: string, data: UpdateTaskInput) => Promise<void>;
-  /** Atualiza só campos locais (ex.: marcar item da checklist) sem chamar a API. */
-  patchTaskLocal: (id: string, data: TaskLocalFields) => void;
+  saveTaskChecklist: (id: string, checklist: SubTask[]) => Promise<void>;
   archiveTask: (id: string) => Promise<void>;
   moveTask: (
     taskId: string,
     fromColumnId: string,
     toColumnId: string,
     newPosition: number,
-  ) => void;
-  reorderTask: (columnId: string, taskId: string, newPosition: number) => void;
+  ) => Promise<void>;
+  reorderTask: (columnId: string, taskId: string, newPosition: number) => Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -78,9 +85,18 @@ function isApiUnavailableError(err: unknown): boolean {
   return true;
 }
 
+function resolveTaskAssignee(task: Task, membersById: Map<string, string>): Task {
+  if (!task.assigneeId) return task;
+  const username = membersById.get(task.assigneeId);
+  return username && username !== task.assignee
+    ? { ...task, assignee: username }
+    : task;
+}
+
 function normalizeLoadedColumns(
   rawColumns: Column[] | undefined,
   boardId: string,
+  membersById: Map<string, string>,
 ): Column[] {
   if (!Array.isArray(rawColumns)) return [];
 
@@ -96,28 +112,68 @@ function normalizeLoadedColumns(
         ? col.tasks
             .filter((t) => !t.isArchived)
             .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-            .map((t, taskIndex) => ({
-              ...t,
-              columnId: t.columnId || col.id,
-              position: t.position ?? taskIndex,
-              priority: t.priority ?? 'medium',
-              assignee: t.assignee ?? null,
-              dueDate: t.dueDate ?? null,
-              isArchived: t.isArchived ?? false,
-              checklist: Array.isArray(t.checklist) ? t.checklist : [],
-            }))
+            .map((t, taskIndex) =>
+              resolveTaskAssignee(
+                {
+                  ...t,
+                  columnId: t.columnId || col.id,
+                  position: t.position ?? taskIndex,
+                  priority: t.priority ?? 'medium',
+                  assigneeId: t.assigneeId ?? null,
+                  assignee: t.assignee ?? null,
+                  dueDate: t.dueDate ?? null,
+                  isArchived: t.isArchived ?? false,
+                  checklist: Array.isArray(t.checklist) ? t.checklist : [],
+                },
+                membersById,
+              ),
+            )
         : [],
     }));
 }
 
-/** Só os campos de TaskLocalFields que vieram definidos. */
-function pickLocalFields(data: TaskLocalFields): TaskLocalFields {
-  const local: TaskLocalFields = {};
-  if (data.priority !== undefined) local.priority = data.priority;
-  if (data.assignee !== undefined) local.assignee = data.assignee;
-  if (data.dueDate !== undefined) local.dueDate = data.dueDate;
-  if (data.checklist !== undefined) local.checklist = data.checklist;
-  return local;
+async function syncSubtasksWithApi(
+  taskId: string,
+  current: SubTask[],
+  next: SubTask[],
+): Promise<SubTask[]> {
+  const nextIds = new Set(next.map((item) => item.id));
+  const currentById = new Map(current.map((item) => [item.id, item]));
+
+  for (const item of current) {
+    if (!nextIds.has(item.id) && !item.id.startsWith('local-st-')) {
+      await subtaskService.deleteSubtask(item.id);
+    }
+  }
+
+  const synced: SubTask[] = [];
+  for (let index = 0; index < next.length; index++) {
+    const item = next[index];
+    const existing = currentById.get(item.id);
+
+    if (!existing || item.id.startsWith('local-st-')) {
+      const createdId = await subtaskService.createSubtask({
+        taskId,
+        description: item.title,
+        position: index,
+      });
+      if (item.completed) {
+        await subtaskService.updateSubtaskCompletion(createdId, true);
+      }
+      synced.push({ ...item, id: createdId, position: index });
+      continue;
+    }
+
+    if (existing.title !== item.title) {
+      await subtaskService.updateSubtaskDescription(item.id, item.title);
+    }
+    if (existing.completed !== item.completed) {
+      await subtaskService.updateSubtaskCompletion(item.id, item.completed);
+    }
+    synced.push({ ...item, position: index });
+  }
+
+  return synced;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,12 +186,35 @@ const BoardContext = createContext<BoardContextValue | undefined>(undefined);
 // Provider
 // ---------------------------------------------------------------------------
 
-export function BoardProvider({ children }: { children: ReactNode }) {
+export function BoardProvider({
+  children,
+  members = [],
+}: {
+  children: ReactNode;
+  members?: AssigneeOption[];
+}) {
   const [boardMeta, setBoardMeta] = useState<BoardMeta | null>(null);
   const [columns, setColumns] = useState<Column[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dataSource, setDataSource] = useState<DataSource | null>(null);
+
+  const membersById = useMemo(
+    () => new Map(members.map((member) => [member.id, member.username])),
+    [members],
+  );
+  const membersByIdRef = useRef(membersById);
+  membersByIdRef.current = membersById;
+
+  useEffect(() => {
+    if (!membersById.size) return;
+    setColumns((prev) =>
+      prev.map((col) => ({
+        ...col,
+        tasks: col.tasks.map((task) => resolveTaskAssignee(task, membersById)),
+      })),
+    );
+  }, [membersById]);
 
   // Refs para evitar closures obsoletas em callbacks estáveis
   const columnsRef = useRef<Column[]>(columns);
@@ -175,12 +254,11 @@ export function BoardProvider({ children }: { children: ReactNode }) {
 
     try {
       const boardData = await boardService.getBoard(boardId);
-
-      // A API documentada (GET /api/v1/boards/{id}) retorna apenas os metadados
-      // do quadro e não expõe endpoints de listagem de task-groups nem de tasks.
-      // Caso a resposta inclua columns, normalizamos; caso contrário, inicia vazio
-      // sem misturar dados fictícios com dados reais da API.
-      const cols = normalizeLoadedColumns(boardData.columns, boardId);
+      const cols = normalizeLoadedColumns(
+        boardData.columns,
+        boardId,
+        membersByIdRef.current,
+      );
 
       setBoardMeta({
         id: boardData.id || boardId,
@@ -340,36 +418,41 @@ export function BoardProvider({ children }: { children: ReactNode }) {
             description: data.description,
             columnId,
             position: nextPosition,
-            priority: 'medium',
-            assignee: null,
-            dueDate: null,
+            priority: data.priority ?? 'medium',
+            assigneeId: data.assigneeId ?? null,
+            assignee: data.assignee ?? null,
+            dueDate: data.dueDate ?? null,
             isArchived: false,
-            checklist: [],
+            checklist: data.checklist ?? [],
           };
         } else {
-          createdTask = await taskService.createTask(
+          const saved = await taskService.createTask(
             {
-              title: data.title,
-              description: data.description,
+              ...data,
               taskGroupId: data.taskGroupId || columnId,
             },
             nextPosition,
           );
-        }
+          const syncedChecklist = data.checklist?.length
+            ? await syncSubtasksWithApi(saved.id, [], data.checklist)
+            : saved.checklist ?? [];
 
-        // TODO(API): enviar prioridade, responsável (assigneeId), prazo e checklist
-        // quando o endpoint de tarefas aceitar esses campos. Por ora ficam só no estado.
-        const localFields = pickLocalFields(data);
+          createdTask = resolveTaskAssignee(
+            {
+              ...saved,
+              checklist: syncedChecklist,
+            },
+            membersByIdRef.current,
+          );
+        }
 
         setColumns((prev) =>
           prev.map((col) => {
             if (col.id !== columnId) return col;
             const newTask: Task = {
               ...createdTask,
-              ...localFields,
               columnId,
-              position: col.tasks.length,
-              checklist: localFields.checklist ?? createdTask.checklist ?? [],
+              position: createdTask.position ?? col.tasks.length,
             };
             return { ...col, tasks: [...col.tasks, newTask] };
           }),
@@ -387,24 +470,53 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   const updateTaskFn = useCallback(
     async (id: string, data: UpdateTaskInput) => {
       setError(null);
+      const currentTask = columnsRef.current
+        .flatMap((col) => col.tasks)
+        .find((task) => task.id === id);
+
       try {
-        if (dataSourceRef.current !== 'mock') {
-          // A API documentada atualiza só título e descrição.
-          await taskService.updateTask(id, {
+        let updatedTask: Task;
+
+        if (dataSourceRef.current === 'mock') {
+          updatedTask = {
+            ...(currentTask ?? {
+              id,
+              columnId: '',
+              position: 0,
+              priority: 'medium',
+              assignee: null,
+              dueDate: null,
+              isArchived: false,
+            }),
             title: data.title,
             description: data.description,
-          });
+            priority: data.priority ?? currentTask?.priority ?? 'medium',
+            assigneeId: data.assigneeId !== undefined ? data.assigneeId : currentTask?.assigneeId,
+            assignee: data.assignee !== undefined ? data.assignee : (currentTask?.assignee ?? null),
+            dueDate: data.dueDate !== undefined ? data.dueDate : (currentTask?.dueDate ?? null),
+            checklist: data.checklist ?? currentTask?.checklist ?? [],
+          };
+        } else {
+          const saved = await taskService.updateTask(id, data);
+          const syncedChecklist =
+            data.checklist !== undefined
+              ? await syncSubtasksWithApi(id, currentTask?.checklist ?? [], data.checklist)
+              : (currentTask?.checklist ?? saved.checklist ?? []);
+
+          updatedTask = resolveTaskAssignee(
+            {
+              ...(currentTask ?? {}),
+              ...saved,
+              checklist: syncedChecklist,
+            },
+            membersByIdRef.current,
+          );
         }
-        // TODO(API): persistir prioridade, responsável, prazo e checklist.
-        const changes = {
-          title: data.title,
-          description: data.description,
-          ...pickLocalFields(data),
-        };
+
         setColumns((prev) =>
           prev.map((col) => ({
             ...col,
-            tasks: col.tasks.map((t) => (t.id === id ? { ...t, ...changes } : t)),
+            tasks: col.tasks.map((t) => (t.id === id ? updatedTask : t)),
           })),
         );
       } catch (err) {
@@ -417,15 +529,31 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const patchTaskLocal = useCallback((id: string, data: TaskLocalFields) => {
-    // TODO(API): toggle de subtarefa -> PATCH /api/v1/subtasks/{id}/toggle
-    const changes = pickLocalFields(data);
-    setColumns((prev) =>
-      prev.map((col) => ({
-        ...col,
-        tasks: col.tasks.map((t) => (t.id === id ? { ...t, ...changes } : t)),
-      })),
-    );
+  const saveTaskChecklist = useCallback(async (id: string, nextChecklist: SubTask[]) => {
+    setError(null);
+    const currentTask = columnsRef.current
+      .flatMap((col) => col.tasks)
+      .find((task) => task.id === id);
+    const previousChecklist = currentTask?.checklist ?? [];
+
+    try {
+      const synced =
+        dataSourceRef.current === 'mock'
+          ? nextChecklist
+          : await syncSubtasksWithApi(id, previousChecklist, nextChecklist);
+
+      setColumns((prev) =>
+        prev.map((col) => ({
+          ...col,
+          tasks: col.tasks.map((t) => (t.id === id ? { ...t, checklist: synced } : t)),
+        })),
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Erro ao atualizar subtarefas.';
+      setError(message);
+      throw err;
+    }
   }, []);
 
   const archiveTaskFn = useCallback(async (id: string) => {
@@ -448,28 +576,91 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // ---- Movimentação de Tarefas (Sprint 4 — estado local) -----------------
+  // ---- Movimentação de Tarefas (Sprint 4 — otimista + API) ---------------
+
+  const commitMove = useCallback(
+    async (
+      taskId: string,
+      fromColumnId: string,
+      toColumnId: string,
+      newPosition: number,
+    ) => {
+      setError(null);
+      const previousColumns = columnsRef.current;
+
+      const sourceCol = previousColumns.find((col) => col.id === fromColumnId);
+      const targetCol = previousColumns.find((col) => col.id === toColumnId);
+      const movingTask = sourceCol?.tasks.find((t) => t.id === taskId);
+      if (!sourceCol || !targetCol || !movingTask) return;
+
+      const targetWithoutTask =
+        fromColumnId === toColumnId
+          ? sourceCol.tasks.filter((t) => t.id !== taskId)
+          : targetCol.tasks;
+
+      const finalPosition = clampIndex(newPosition, targetWithoutTask.length);
+      if (
+        fromColumnId === toColumnId &&
+        sourceCol.tasks.findIndex((t) => t.id === taskId) === finalPosition
+      ) {
+        return;
+      }
+
+      const optimisticColumns = previousColumns.map((col) => {
+        if (fromColumnId === toColumnId && col.id === fromColumnId) {
+          const updatedTasks = [...targetWithoutTask];
+          updatedTasks.splice(finalPosition, 0, movingTask);
+          return { ...col, tasks: reindex(updatedTasks) };
+        }
+        if (col.id === fromColumnId) {
+          return { ...col, tasks: reindex(col.tasks.filter((t) => t.id !== taskId)) };
+        }
+        if (col.id === toColumnId) {
+          const updatedTasks = [...col.tasks];
+          updatedTasks.splice(finalPosition, 0, { ...movingTask, columnId: toColumnId });
+          return { ...col, tasks: reindex(updatedTasks) };
+        }
+        return col;
+      });
+
+      setColumns(optimisticColumns);
+
+      if (dataSourceRef.current === 'mock') return;
+
+      try {
+        const confirmed = await taskService.moveTask(taskId, toColumnId, finalPosition);
+        setColumns((prev) =>
+          prev.map((col) => ({
+            ...col,
+            tasks: col.tasks.map((t) =>
+              t.id === taskId
+                ? {
+                    ...t,
+                    columnId: confirmed.columnId || toColumnId,
+                    position: confirmed.position ?? finalPosition,
+                  }
+                : t,
+            ),
+          })),
+        );
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Erro ao mover tarefa.';
+        setColumns(previousColumns);
+        setError(message);
+        if (boardMetaRef.current?.id) {
+          void loadBoard(boardMetaRef.current.id);
+        }
+        throw err;
+      }
+    },
+    [loadBoard],
+  );
 
   const reorderTask = useCallback(
-    (columnId: string, taskId: string, newPosition: number) => {
-      // TODO: persistir na API quando endpoint de reordenação existir
-      setColumns((prev) =>
-        prev.map((col) => {
-          if (col.id !== columnId) return col;
-          const idx = col.tasks.findIndex((t) => t.id === taskId);
-          if (idx === -1) return col;
-
-          const tasks = [...col.tasks];
-          const [moved] = tasks.splice(idx, 1);
-          const clamped = clampIndex(newPosition, tasks.length);
-          if (idx === clamped) return col;
-
-          tasks.splice(clamped, 0, moved);
-          return { ...col, tasks: reindex(tasks) };
-        }),
-      );
-    },
-    [],
+    (columnId: string, taskId: string, newPosition: number) =>
+      commitMove(taskId, columnId, columnId, newPosition),
+    [commitMove],
   );
 
   const moveTask = useCallback(
@@ -478,45 +669,8 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       fromColumnId: string,
       toColumnId: string,
       newPosition: number,
-    ) => {
-      if (fromColumnId === toColumnId) {
-        reorderTask(fromColumnId, taskId, newPosition);
-        return;
-      }
-
-      // TODO: persistir na API quando endpoint de movimentação existir
-      setColumns((prev) => {
-        let movedTask: Task | undefined;
-
-        // 1. Remover da coluna de origem
-        const withoutTask = prev.map((col) => {
-          if (col.id !== fromColumnId) return col;
-          const idx = col.tasks.findIndex((t) => t.id === taskId);
-          if (idx === -1) return col;
-          movedTask = col.tasks[idx];
-          const tasks = [...col.tasks];
-          tasks.splice(idx, 1);
-          return { ...col, tasks: reindex(tasks) };
-        });
-
-        if (!movedTask) return prev;
-
-        const targetExists = withoutTask.some((col) => col.id === toColumnId);
-        if (!targetExists) return prev;
-
-        // 2. Inserir na coluna de destino
-        const updatedTask: Task = { ...movedTask, columnId: toColumnId };
-
-        return withoutTask.map((col) => {
-          if (col.id !== toColumnId) return col;
-          const tasks = [...col.tasks];
-          const clamped = clampIndex(newPosition, tasks.length);
-          tasks.splice(clamped, 0, updatedTask);
-          return { ...col, tasks: reindex(tasks) };
-        });
-      });
-    },
-    [reorderTask],
+    ) => commitMove(taskId, fromColumnId, toColumnId, newPosition),
+    [commitMove],
   );
 
   // ---- Valor do contexto -------------------------------------------------
@@ -535,7 +689,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       moveColumn: moveColumnFn,
       addTask,
       updateTask: updateTaskFn,
-      patchTaskLocal,
+      saveTaskChecklist,
       archiveTask: archiveTaskFn,
       moveTask,
       reorderTask,
@@ -553,7 +707,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       moveColumnFn,
       addTask,
       updateTaskFn,
-      patchTaskLocal,
+      saveTaskChecklist,
       archiveTaskFn,
       moveTask,
       reorderTask,

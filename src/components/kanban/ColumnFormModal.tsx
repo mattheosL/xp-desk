@@ -81,60 +81,57 @@ export function ColumnFormModal({
   }
 
   return (
-    <div className="xp-modal-backdrop" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()}>
-        <Modal
-          isOpen={isOpen}
-          title={isEditMode ? 'Editar Coluna' : 'Nova Coluna'}
-          onClose={onClose}
-        >
-          <form className="xp-column-modal-form" onSubmit={handleSubmit}>
-            <label className="xp-form-label">
-              <span>Nome da coluna:</span>
-              <Input
-                type="text"
-                placeholder="Ex.: Em Revisão"
-                value={name}
-                disabled={submitting}
-                autoFocus
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
+    <Modal
+      isOpen={isOpen}
+      busy={submitting}
+      title={isEditMode ? 'Editar Coluna' : 'Nova Coluna'}
+      onClose={onClose}
+    >
+      <form className="xp-column-modal-form" onSubmit={handleSubmit}>
+        <label className="xp-form-label">
+          <span>Nome da coluna:</span>
+          <Input
+            type="text"
+            placeholder="Ex.: Em Revisão"
+            value={name}
+            disabled={submitting}
+            autoFocus
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
 
-            {error && <p className="xp-form-error">{error}</p>}
+        {error && <p className="xp-form-error">{error}</p>}
 
-            <div className="xp-column-modal-actions">
-              <Button type="submit" disabled={submitting}>
-                {submitting
-                  ? 'Salvando...'
-                  : isEditMode
-                    ? 'Salvar Alterações'
-                    : 'Criar Coluna'}
-              </Button>
+        <div className="xp-column-modal-actions">
+          <Button type="submit" disabled={submitting}>
+            {submitting
+              ? 'Salvando...'
+              : isEditMode
+                ? 'Salvar Alterações'
+                : 'Criar Coluna'}
+          </Button>
 
-              <button
-                type="button"
-                className="xp-secondary-btn"
-                disabled={submitting}
-                onClick={onClose}
-              >
-                Cancelar
-              </button>
+          <button
+            type="button"
+            className="xp-secondary-btn"
+            disabled={submitting}
+            onClick={onClose}
+          >
+            Cancelar
+          </button>
 
-              {isEditMode && (
-                <button
-                  type="button"
-                  className="xp-danger-btn"
-                  disabled={submitting}
-                  onClick={handleArchive}
-                >
-                  Arquivar Coluna
-                </button>
-              )}
-            </div>
-          </form>
-        </Modal>
-      </div>
-    </div>
+          {isEditMode && (
+            <button
+              type="button"
+              className="xp-danger-btn"
+              disabled={submitting}
+              onClick={handleArchive}
+            >
+              Arquivar Coluna
+            </button>
+          )}
+        </div>
+      </form>
+    </Modal>
   );
 }

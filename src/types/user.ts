@@ -8,6 +8,10 @@ export interface AuthResponse {
   id: string;
   username: string;
   email: string;
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  refreshToken: string;
 }
 
 export interface UpdateUserInput {

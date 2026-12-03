@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useBoard } from '../../hooks/useBoard';
-import type { SubTask, Task, TaskPriority } from '../../types/task';
+import type { AssigneeOption, SubTask, Task, TaskPriority } from '../../types/task';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Input, Select, TextArea } from '../ui/Input';
@@ -21,8 +21,8 @@ export type TaskModalState =
 interface TaskModalProps {
   state: TaskModalState;
   onClose: () => void;
-  /** Nomes que podem ser responsáveis (ex.: membros do projeto). */
-  assigneeOptions?: string[];
+  /** Membros do projeto que podem ser responsáveis (UUID + username). */
+  assigneeOptions?: AssigneeOption[];
 }
 
 // ---------------------------------------------------------------------------
@@ -39,7 +39,7 @@ interface TaskFormValues {
   title: string;
   description: string;
   priority: TaskPriority;
-  assignee: string;
+  assigneeId: string;
   dueDate: string; // yyyy-mm-dd ('' = sem prazo)
   columnId: string;
   withChecklist: boolean;
@@ -63,7 +63,7 @@ function todayInput(): string {
 /** Regras de validação do card (exportada para testes/reuso). */
 export function validateTaskForm(
   values: TaskFormValues,
-  options: { columnIds: string[]; assignees: string[]; originalDueDate?: string },
+  options: { columnIds: string[]; assigneeIds: string[]; originalDueDate?: string },
 ): TaskFormErrors {
   const errors: TaskFormErrors = {};
   const title = values.title.trim();
@@ -78,8 +78,8 @@ export function validateTaskForm(
 
   if (!PRIORITIES.includes(values.priority)) errors.priority = 'Escolha uma prioridade.';
 
-  if (values.assignee && !options.assignees.includes(values.assignee)) {
-    errors.assignee = 'Escolha um responsável da lista.';
+  if (values.assigneeId && !options.assigneeIds.includes(values.assigneeId)) {
+    errors.assigneeId = 'Escolha um responsável da lista.';
   }
 
   if (values.dueDate) {
@@ -102,13 +102,22 @@ export function validateTaskForm(
   return errors;
 }
 
-function initialValues(task: Task | undefined, columnId: string): TaskFormValues {
+function initialValues(
+  task: Task | undefined,
+  columnId: string,
+  assignees: AssigneeOption[] = [],
+): TaskFormValues {
   const checklist = task?.checklist ?? [];
+  const matchedByName =
+    !task?.assigneeId && task?.assignee
+      ? assignees.find((m) => m.username === task.assignee)?.id ?? task.assignee
+      : '';
+
   return {
     title: task?.title ?? '',
     description: task?.description ?? '',
     priority: task?.priority ?? 'medium',
-    assignee: task?.assignee ?? '',
+    assigneeId: task?.assigneeId ?? matchedByName,
     dueDate: toDateInput(task?.dueDate ?? null),
     columnId: task?.columnId ?? columnId,
     withChecklist: checklist.length > 0,
@@ -126,7 +135,7 @@ function sameChecklist(a: SubTask[], b: SubTask[]) {
 // ---------------------------------------------------------------------------
 
 export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalProps) {
-  const { columns, addTask, updateTask, patchTaskLocal, moveTask, archiveTask } = useBoard();
+  const { columns, addTask, updateTask, saveTaskChecklist, moveTask, archiveTask } = useBoard();
 
   const [mode, setMode] = useState<'view' | 'edit' | 'create'>('view');
   const [values, setValues] = useState<TaskFormValues>(() => initialValues(undefined, ''));
@@ -148,10 +157,28 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
   );
 
   const assignees = useMemo(() => {
-    const fromBoard = columns.flatMap((c) => c.tasks.map((t) => t.assignee));
-    return Array.from(
-      new Set([...assigneeOptions, ...fromBoard].filter((name): name is string => Boolean(name))),
-    ).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const byId = new Map<string, AssigneeOption>();
+    for (const member of assigneeOptions) {
+      if (member.id && member.username) {
+        byId.set(member.id, member);
+      }
+    }
+    for (const col of columns) {
+      for (const item of col.tasks) {
+        if (item.assigneeId && item.assignee && !byId.has(item.assigneeId)) {
+          byId.set(item.assigneeId, { id: item.assigneeId, username: item.assignee });
+        } else if (
+          !item.assigneeId &&
+          item.assignee &&
+          !Array.from(byId.values()).some((m) => m.username === item.assignee)
+        ) {
+          byId.set(item.assignee, { id: item.assignee, username: item.assignee });
+        }
+      }
+    }
+    return Array.from(byId.values()).sort((a, b) =>
+      a.username.localeCompare(b.username, 'pt-BR'),
+    );
   }, [assigneeOptions, columns]);
 
   function resetDetails(current: Task | undefined) {
@@ -167,7 +194,7 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
     if (!state) return;
     const defaultColumn = 'columnId' in state && state.columnId ? state.columnId : columns[0]?.id ?? '';
     setMode(state.mode);
-    setValues(initialValues(task, defaultColumn));
+    setValues(initialValues(task, defaultColumn, assignees));
     setErrors({});
     setSubmitted(false);
     resetDetails(task);
@@ -183,7 +210,7 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
 
   const validationOptions = {
     columnIds: columns.map((c) => c.id),
-    assignees,
+    assigneeIds: assignees.map((m) => m.id),
     originalDueDate: mode === 'edit' ? toDateInput(task?.dueDate ?? null) : undefined,
   };
 
@@ -196,7 +223,7 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
 
   function startEdit() {
     if (!task) return;
-    setValues(initialValues(task, task.columnId));
+    setValues(initialValues(task, task.columnId, assignees));
     setErrors({});
     setSubmitted(false);
     setSaveError('');
@@ -222,11 +249,18 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
       return;
     }
 
+    const selectedAssignee = assignees.find((m) => m.id === values.assigneeId);
+    const isRealMemberId = selectedAssignee
+      ? assigneeOptions.some((m) => m.id === selectedAssignee.id) ||
+        selectedAssignee.id !== selectedAssignee.username
+      : false;
+
     const payload = {
       title: values.title.trim(),
       description: values.description.trim(),
       priority: values.priority,
-      assignee: values.assignee || null,
+      assigneeId: selectedAssignee && isRealMemberId ? selectedAssignee.id : null,
+      assignee: selectedAssignee?.username ?? null,
       dueDate: values.dueDate ? `${values.dueDate}T23:59:00` : null,
       checklist: values.withChecklist ? values.checklist : [],
     };
@@ -258,15 +292,26 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
     const checklistChanged = !sameChecklist(draftChecklist, task.checklist ?? []);
     const dirty = checklistChanged || Boolean(moveTo);
 
-    function saveDetails() {
+    async function saveDetails() {
       if (!task) return;
-      if (checklistChanged) patchTaskLocal(task.id, { checklist: draftChecklist });
-      if (moveTo) {
-        const target = columns.find((c) => c.id === moveTo);
-        // TODO(API): persistir a movimentação quando existir endpoint de mover card.
-        moveTask(task.id, task.columnId, moveTo, target?.tasks.length ?? 0);
+      setSaving(true);
+      setSaveError('');
+      try {
+        if (checklistChanged) {
+          await saveTaskChecklist(task.id, draftChecklist);
+        }
+        if (moveTo) {
+          const target = columns.find((c) => c.id === moveTo);
+          await moveTask(task.id, task.columnId, moveTo, target?.tasks.length ?? 0);
+        }
+        setMoveTo('');
+      } catch (err) {
+        setSaveError(
+          err instanceof Error ? err.message : 'Não foi possível salvar as alterações.',
+        );
+      } finally {
+        setSaving(false);
       }
-      setMoveTo('');
     }
 
     async function handleArchive() {
@@ -506,14 +551,14 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
 
           <Select
             label="Responsável:"
-            value={values.assignee}
-            error={errors.assignee}
+            value={values.assigneeId}
+            error={errors.assigneeId}
             startIcon={<UserAvatar size={18} />}
-            onChange={(e) => setField('assignee', e.target.value)}
+            onChange={(e) => setField('assigneeId', e.target.value)}
           >
             <option value="">Sem responsável</option>
-            {assignees.map((name) => (
-              <option key={name} value={name}>{name}</option>
+            {assignees.map((member) => (
+              <option key={member.id} value={member.id}>{member.username}</option>
             ))}
           </Select>
 

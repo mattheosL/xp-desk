@@ -14,9 +14,6 @@ const iconProps = {
   strokeLinejoin: 'round' as const,
 };
 
-function FiColumns() {
-  return <svg {...iconProps}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18" /></svg>;
-}
 
 function FiFolder() {
   return <svg {...iconProps}><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>;
@@ -69,14 +66,7 @@ export function Sidebar() {
           <span>Projetos</span>
         </NavLink>
 
-        <span
-          className="sidebar-link sidebar-link--disabled"
-          aria-disabled="true"
-        >
-          <FiColumns />
-          <span>Quadros Kanban</span>
-          <span className="nav-soon">EM BREVE</span>
-        </span>
+  
 
         <NavLink
           to="/app/perfil"
@@ -101,7 +91,7 @@ export function Sidebar() {
       </button>
 
       <div className="sidebar-version">
-        SPRINT 02 / USUÁRIO E PROJETOS
+        
       </div>
     </aside>
   );

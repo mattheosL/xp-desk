@@ -1,4 +1,5 @@
 import { request } from './api';
+import { normalizeTask, type RawTaskResponse } from './taskService';
 import type {
   Board,
   Column,
@@ -10,6 +11,15 @@ import type {
 // Board Service — chamadas à API REST para quadros (/api/v1/boards)
 // ---------------------------------------------------------------------------
 
+interface RawColumnResponse {
+  id?: string;
+  boardId?: string;
+  name?: string;
+  position?: number;
+  isArchived?: boolean;
+  tasks?: RawTaskResponse[];
+}
+
 interface RawBoardResponse {
   id?: string;
   newBoardId?: string;
@@ -19,15 +29,36 @@ interface RawBoardResponse {
   color?: string;
   projectId?: string;
   isArchived?: boolean;
-  columns?: Column[];
+  columns?: RawColumnResponse[];
+}
+
+function normalizeColumn(
+  raw: RawColumnResponse,
+  boardId: string,
+  fallbackPosition: number,
+): Column {
+  const columnId = String(raw.id ?? '');
+  return {
+    id: columnId,
+    boardId: String(raw.boardId ?? boardId),
+    name: raw.name ?? '',
+    position: raw.position ?? fallbackPosition,
+    isArchived: Boolean(raw.isArchived ?? false),
+    tasks: Array.isArray(raw.tasks)
+      ? raw.tasks.map((task, idx) =>
+          normalizeTask(task, { columnId, position: idx }),
+        )
+      : [],
+  };
 }
 
 function normalizeBoard(
   raw: RawBoardResponse,
   fallback: Partial<Board> = {},
 ): Board {
+  const boardId = String(raw.id ?? raw.newBoardId ?? fallback.id ?? '');
   return {
-    id: raw.id ?? raw.newBoardId ?? fallback.id ?? '',
+    id: boardId,
     name: raw.name ?? fallback.name ?? '',
     colorHex:
       raw.colorHex ??
@@ -35,9 +66,11 @@ function normalizeBoard(
       raw.color ??
       fallback.colorHex ??
       '#ebecf0',
-    projectId: raw.projectId ?? fallback.projectId ?? '',
-    isArchived: raw.isArchived ?? fallback.isArchived ?? false,
-    columns: Array.isArray(raw.columns) ? raw.columns : (fallback.columns ?? []),
+    projectId: String(raw.projectId ?? fallback.projectId ?? ''),
+    isArchived: Boolean(raw.isArchived ?? fallback.isArchived ?? false),
+    columns: Array.isArray(raw.columns)
+      ? raw.columns.map((col, idx) => normalizeColumn(col, boardId, idx))
+      : (fallback.columns ?? []),
   };
 }
 

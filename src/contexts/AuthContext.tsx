@@ -9,7 +9,13 @@ import {
 } from 'react';
 import { createUser, loginUser, sessionToUser, updateUser, changePassword } from '../services/userService';
 import type { AuthUser, ChangePasswordInput, UpdateUserInput } from '../types/user';
-import { clearSession, readSession, writeSession } from '../utils/storage';
+import {
+  clearSession,
+  readSession,
+  writeAccessToken,
+  writeRefreshToken,
+  writeSession,
+} from '../utils/storage';
 
 interface RegisterData {
   username: string;
@@ -47,6 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
     });
 
+    writeAccessToken(response.accessToken);
+    if (response.refreshToken) {
+      writeRefreshToken(response.refreshToken);
+    }
+
     const account = sessionToUser(response);
     writeSession(account);
     setUser(account);
@@ -66,6 +77,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: normalizedEmail,
       password,
     });
+
+    writeAccessToken(response.accessToken);
+    if (response.refreshToken) {
+      writeRefreshToken(response.refreshToken);
+    }
 
     const account = sessionToUser(response);
     writeSession(account);
