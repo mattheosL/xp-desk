@@ -120,3 +120,4 @@ export function Board({ onTaskClick, onCreateTask, boardOptions = [], onBoardCha
     </DndContext>
   );
 }
+  

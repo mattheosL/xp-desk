@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { useBoard } from '../../hooks/useBoard';
 import type { BoardColumn } from '../../types/board';
 import type { Task } from '../../types/task';
 import { AddCardForm } from './AddCardForm';
@@ -26,7 +25,6 @@ function isDoneColumn(name: string): boolean {
 }
 
 export function Column({ column, onTaskClick, onCreateTask }: ColumnProps) {
-  const { archiveColumn } = useBoard();
 
   const [isAddingCard, setIsAddingCard] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -66,7 +64,6 @@ export function Column({ column, onTaskClick, onCreateTask }: ColumnProps) {
         onOpenAddCard={() =>
           onCreateTask ? onCreateTask(column.id) : setIsAddingCard(true)
         }
-        onArchive={() => archiveColumn(column.id)}
       />
 
       <div className="xp-column__body">
