@@ -1,5 +1,4 @@
 import { request, apiRequest } from './api';
-import { readSession } from '../utils/storage';
 
 import type {
   Project,
@@ -11,11 +10,7 @@ import type {
 } from '../types/project';
 
 function projectRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers);
-  const user = readSession();
-  if (user)
-    headers.set('X-User-Id', user.id);
-  return request<T>(path, { ...options, headers });
+  return request<T>(path, options);
 }
 
 const base = '/api/v1/projects';
@@ -43,13 +38,11 @@ export async function getProjectById(id: string): Promise<Project> {
 }
 
 export async function listArchivedProjects(): Promise<Project[]> {
-
-  const userId = readSession()?.id ?? '';
   const items = await allPages<{
     id: string;
     name: string;
     archivedAt: string;
-  }>(`${base}/archived?userId=${encodeURIComponent(userId)}`);
+  }>(`${base}/archived`);
   return Promise.all(items.map(async (item) => ({ ...await getProjectById(item.id), ...item })));
 }
 
@@ -274,7 +267,7 @@ export async function fetchProjectSummaries(
   signal?: AbortSignal,
 ): Promise<ProjectSummaryResult> {
   try {
-    const payload = await apiRequest<unknown>('/projects', { userId, signal });
+    const payload = await apiRequest<unknown>('/projects', { signal });
     const projects = unwrapList(payload)
       .map((raw, index) => normalizeProject(raw, index, userId))
       .filter((project): project is ProjectSummary => project !== null);
@@ -284,30 +277,8 @@ export async function fetchProjectSummaries(
   }
 }
 
-export function restoreProject(projectId: string): Promise<unknown>;
-
-export function restoreProject(
-  userId: string,
-  projectId: string
-): Promise<void>;
-
-export async function restoreProject(
-  first: string,
-  second?: string
-): Promise<unknown | void> {
- 
-  if (second === undefined) {
-    return projectRequest(`${base}/${first}/restore`, {
-      method: 'PATCH',
-    });
-  }
-
-  await apiRequest<unknown>(
-    `/projects/${encodeURIComponent(second)}`,
-    {
-      method: 'PATCH',
-      userId: first,
-      body: { archived: false },
-    }
-  );
+export function restoreProject(projectId: string): Promise<unknown> {
+  return projectRequest(`${base}/${encodeURIComponent(projectId)}/restore`, {
+    method: 'PATCH',
+  });
 }

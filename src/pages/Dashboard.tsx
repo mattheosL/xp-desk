@@ -201,7 +201,7 @@ export function Dashboard() {
         <InfoIcon />
         <p>
           Os projetos vêm de <code>{API_BASE_URL}/projects</code> com
-          o header <code>X-User-Id</code>. Enquanto a API não
+          autenticação <code>Bearer (JWT)</code>. Enquanto a API não
           responde, os dados simulados ficam identificados na tela.
         </p>
       </div>

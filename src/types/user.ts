@@ -4,6 +4,10 @@ export interface AuthUser {
   email: string;
 }
 
+export interface UserSummary extends AuthUser {
+  isActive: boolean;
+}
+
 export interface AuthResponse {
   id: string;
   username: string;

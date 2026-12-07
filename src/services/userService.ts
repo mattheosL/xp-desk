@@ -1,11 +1,16 @@
-import type { AuthResponse, AuthUser, ChangePasswordInput, UpdateUserInput } from '../types/user';
+import type {
+  AuthResponse,
+  AuthUser,
+  ChangePasswordInput,
+  UpdateUserInput,
+  UserSummary,
+} from '../types/user';
 import { request } from './api';
 
 export async function loginUser(input: {
   email: string;
   password: string;
 }): Promise<AuthResponse> {
-
   const email = input.email.trim().replace(/^mailto:/i, '');
   const data = await request<AuthResponse>(
     '/api/v1/auth/login',
@@ -18,6 +23,26 @@ export async function loginUser(input: {
   }
 
   return data;
+}
+
+export async function logoutUser(
+  accessToken?: string | null,
+  refreshToken?: string | null,
+): Promise<void> {
+  const headers: Record<string, string> = {};
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+
+  await request<void>(
+    '/api/v1/auth/logout',
+    {
+      method: 'POST',
+      headers,
+      body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
+    },
+    !accessToken,
+  );
 }
 
 export async function createUser(input: {
@@ -38,33 +63,37 @@ export async function createUser(input: {
   return { id: String(created.id) };
 }
 
-export async function updateUser(
-  userId: string,
-  input: UpdateUserInput,
-): Promise<{ id: string }> {
-  return request<{ id: string }>(`/api/v1/users/${userId}`, {
+export function getCurrentUser(): Promise<UserSummary> {
+  return request<UserSummary>('/api/v1/users/me');
+}
+
+export function searchUsers(query?: string): Promise<UserSummary[]> {
+  const trimmed = query?.trim();
+  const suffix = trimmed ? `?query=${encodeURIComponent(trimmed)}` : '';
+  return request<UserSummary[]>(`/api/v1/users${suffix}`);
+}
+
+export async function updateUser(input: UpdateUserInput): Promise<{ id: string }> {
+  return request<{ id: string }>('/api/v1/users/me', {
     method: 'PATCH',
     body: JSON.stringify(input),
   });
 }
 
-export async function changePassword(
-  userId: string,
-  input: ChangePasswordInput,
-): Promise<{ id: string }> {
-  return request<{ id: string }>(`/api/v1/users/${userId}/password`, {
+export async function changePassword(input: ChangePasswordInput): Promise<{ id: string }> {
+  return request<{ id: string }>('/api/v1/users/me/password', {
     method: 'PATCH',
     body: JSON.stringify(input),
   });
 }
 
 export async function activateUser(userId: string): Promise<{ id: string }> {
-  return request<{ id: string }>(`/api/v1/users/${userId}/active`, {
+  return request<{ id: string }>(`/api/v1/users/${encodeURIComponent(userId)}/active`, {
     method: 'PATCH',
   });
 }
 
-export function sessionToUser(response: AuthResponse): AuthUser {
+export function sessionToUser(response: Pick<AuthUser, 'id' | 'username' | 'email'>): AuthUser {
   return {
     id: String(response.id),
     username: response.username,

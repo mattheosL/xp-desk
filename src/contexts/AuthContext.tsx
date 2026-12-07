@@ -7,10 +7,22 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { createUser, loginUser, sessionToUser, updateUser, changePassword } from '../services/userService';
+import { ApiError } from '../services/api';
+import {
+  changePassword,
+  createUser,
+  getCurrentUser,
+  loginUser,
+  logoutUser,
+  sessionToUser,
+  updateUser,
+} from '../services/userService';
 import type { AuthUser, ChangePasswordInput, UpdateUserInput } from '../types/user';
 import {
+  clearRefreshToken,
   clearSession,
+  readAccessToken,
+  readRefreshToken,
   readSession,
   writeAccessToken,
   writeRefreshToken,
@@ -36,7 +48,15 @@ export interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => readSession());
+  const [user, setUser] = useState<AuthUser | null>(() => {
+    const session = readSession();
+    const hasTokens = Boolean(readAccessToken() || readRefreshToken());
+    if (session && !hasTokens) {
+      clearSession();
+      return null;
+    }
+    return session;
+  });
 
   useEffect(() => {
     function handleExpired() {
@@ -45,6 +65,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     window.addEventListener('auth:expired', handleExpired);
     return () => window.removeEventListener('auth:expired', handleExpired);
+  }, []);
+
+  useEffect(() => {
+    if (!readAccessToken() && !readRefreshToken()) return;
+
+    let active = true;
+    getCurrentUser()
+      .then((me) => {
+        if (!active) return;
+        const account = sessionToUser(me);
+        writeSession(account);
+        setUser(account);
+      })
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 0) {
+          return;
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
@@ -89,15 +131,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    const accessToken = readAccessToken();
+    const refreshToken = readRefreshToken();
     clearSession();
     setUser(null);
+    if (accessToken) {
+      void logoutUser(accessToken, refreshToken).catch(() => undefined);
+    }
   }, []);
 
   const updateProfile = useCallback(async (input: UpdateUserInput) => {
     const current = readSession();
     if (!current) throw new Error('Nenhum usuário autenticado.');
 
-    await updateUser(current.id, input);
+    await updateUser(input);
 
     const updated: AuthUser = {
       ...current,
@@ -112,7 +159,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = readSession();
     if (!current) throw new Error('Nenhum usuário autenticado.');
 
-    await changePassword(current.id, input);
+    await changePassword(input);
+    clearRefreshToken();
   }, []);
 
   const value = useMemo<AuthContextValue>(

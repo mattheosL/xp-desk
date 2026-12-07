@@ -23,7 +23,7 @@ export function normalizeSubtask(raw: RawSubtaskResponse, fallbackPosition = 0):
 
 export async function listSubtasks(taskId: string): Promise<SubTask[]> {
   const response = await request<RawSubtaskResponse[]>(
-    `/api/v1/subtasks/task-groups/${encodeURIComponent(taskId)}`,
+    `/api/v1/subtasks/task/${encodeURIComponent(taskId)}`,
   );
 
   if (!Array.isArray(response)) return [];

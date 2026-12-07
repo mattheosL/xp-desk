@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   CalendarIcon,
   CheckStatIcon,
@@ -63,6 +63,13 @@ export function Profile() {
   const [isSavingPassword, setIsSavingPassword] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (user && !editing) {
+      setUsername(user.username);
+      setEmail(user.email);
+    }
+  }, [user, editing]);
 
   function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

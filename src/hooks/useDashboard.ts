@@ -51,7 +51,7 @@ export function useDashboard() {
       setRestoringId(projectId);
       try {
        
-        if (source === 'api') await restoreProject(user.id, projectId);
+        if (source === 'api') await restoreProject(projectId);
         setProjects((current) =>
           current.map((project) =>
             project.id === projectId
