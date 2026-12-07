@@ -21,7 +21,7 @@ function dateLabel(value?: string | null) {
 
 export function Projects() {
   const { user } = useAuth();
-  const { projects, archived, loading, error, reload } = useProjects();
+  const { projects, archived, source, loading, error, reload } = useProjects();
 
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -177,9 +177,15 @@ export function Projects() {
     ? `conic-gradient(#2c7bd5 0% ${percent}%, #4ca84b ${percent}% 100%)`
     : '#d7dce2';
 
+  const isMock = source === 'mock';
+
   const connectionStatus = loading
     ? 'Carregando'
-    : error ? 'Falha na API' : 'API conectada';
+    : error
+      ? 'Falha na API'
+      : isMock
+        ? 'API indisponível (simulado)'
+        : 'API conectada';
 
   const dialogTitle = editor
     ? editor.id ? 'Editar projeto' : 'Novo projeto'
@@ -359,7 +365,7 @@ export function Projects() {
 
       <footer className="projects-status">
         <span>
-          <i className={error ? 'status-off' : 'status-on'} />
+          <i className={error || isMock ? 'status-off' : 'status-on'} />
           {connectionStatus}
         </span>
 
@@ -371,7 +377,7 @@ export function Projects() {
             : `${projects.length} projetos`}
         </span>
 
-        <span>Dados: API (reais)</span>
+        <span>Dados: {isMock ? 'simulados' : 'API (reais)'}</span>
       </footer>
 
       {(editor || confirmation) && (

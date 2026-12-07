@@ -1,6 +1,5 @@
 import type { Task } from './task';
 
-
 export interface Column {
   id: string;
   name: string;
@@ -21,7 +20,6 @@ export interface Board {
   columns: Column[];
 }
 
-
 export interface CreateBoardInput {
   name: string;
   projectId: string;
@@ -31,6 +29,10 @@ export interface CreateBoardInput {
 export interface UpdateBoardInput {
   name?: string;
   colorHex?: string;
+}
+
+export interface DuplicateBoardInput {
+  newBoardName: string;
 }
 
 export interface CreateColumnInput {

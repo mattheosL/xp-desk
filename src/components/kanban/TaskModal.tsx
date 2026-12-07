@@ -251,8 +251,8 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
         await addTask(values.columnId, { ...payload, taskGroupId: values.columnId });
         onClose();
       } else if (task) {
-        await updateTask(task.id, payload);
-        resetDetails({ ...task, ...payload });
+        const savedTask = await updateTask(task.id, payload);
+        resetDetails(savedTask);
         setMode('view');
       }
     } catch (err) {
@@ -276,7 +276,8 @@ export function TaskModal({ state, onClose, assigneeOptions = [] }: TaskModalPro
       setSaveError('');
       try {
         if (checklistChanged) {
-          await saveTaskChecklist(task.id, draftChecklist);
+          const savedChecklist = await saveTaskChecklist(task.id, draftChecklist);
+          setDraftChecklist(savedChecklist);
         }
         if (moveTo) {
           const target = columns.find((c) => c.id === moveTo);

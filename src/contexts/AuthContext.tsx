@@ -74,12 +74,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getCurrentUser()
       .then((me) => {
         if (!active) return;
+        if (me.isActive === false) {
+          clearSession();
+          setUser(null);
+          return;
+        }
         const account = sessionToUser(me);
         writeSession(account);
         setUser(account);
       })
       .catch((err) => {
-        if (err instanceof ApiError && err.status === 0) {
+        if (err instanceof ApiError && err.isNetworkError) {
           return;
         }
       });
@@ -135,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const refreshToken = readRefreshToken();
     clearSession();
     setUser(null);
-    if (accessToken) {
+    if (accessToken || refreshToken) {
       void logoutUser(accessToken, refreshToken).catch(() => undefined);
     }
   }, []);

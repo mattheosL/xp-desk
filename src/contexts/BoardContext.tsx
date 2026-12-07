@@ -11,13 +11,14 @@ import {
 import type { Board, Column, CreateColumnInput } from '../types/board';
 import type {
   AssigneeOption,
+  ConvertSubtaskToTaskInput,
   CreateTaskInput,
   SubTask,
   Task,
   UpdateTaskInput,
 } from '../types/task';
 
-import { ApiError } from '../services/api';
+import { getErrorMessage, isApiUnavailableError } from '../services/api';
 import * as boardService from '../services/boardService';
 import * as columnService from '../services/columnService';
 import * as subtaskService from '../services/subtaskService';
@@ -29,24 +30,26 @@ import { MOCK_BOARD } from '../mocks/kanbanMock';
 type BoardMeta = Omit<Board, 'columns'>;
 
 export interface BoardContextValue {
-  // Estado
   board: Board | null;
   columns: Column[];
   loading: boolean;
   error: string | null;
   dataSource: DataSource | null;
+  clearError: () => void;
 
   loadBoard: (boardId: string) => Promise<void>;
 
   addColumn: (data: CreateColumnInput) => Promise<void>;
   renameColumn: (id: string, name: string) => Promise<void>;
   archiveColumn: (id: string) => Promise<void>;
+  deleteColumn: (id: string) => Promise<void>;
   moveColumn: (id: string, newPosition: number) => Promise<void>;
 
-  addTask: (columnId: string, data: CreateTaskInput) => Promise<void>;
-  updateTask: (id: string, data: UpdateTaskInput) => Promise<void>;
-  saveTaskChecklist: (id: string, checklist: SubTask[]) => Promise<void>;
+  addTask: (columnId: string, data: CreateTaskInput) => Promise<Task>;
+  updateTask: (id: string, data: UpdateTaskInput) => Promise<Task>;
+  saveTaskChecklist: (id: string, checklist: SubTask[]) => Promise<SubTask[]>;
   archiveTask: (id: string) => Promise<void>;
+  restoreTask: (id: string) => Promise<void>;
   moveTask: (
     taskId: string,
     fromColumnId: string,
@@ -54,6 +57,17 @@ export interface BoardContextValue {
     newPosition: number,
   ) => Promise<void>;
   reorderTask: (columnId: string, taskId: string, newPosition: number) => Promise<void>;
+
+  loadTaskSubtasks: (taskId: string) => Promise<SubTask[]>;
+  addSubtask: (taskId: string, description: string) => Promise<SubTask>;
+  updateSubtaskDescription: (
+    taskId: string,
+    subtaskId: string,
+    description: string,
+  ) => Promise<void>;
+  toggleSubtask: (taskId: string, subtaskId: string) => Promise<void>;
+  deleteSubtask: (taskId: string, subtaskId: string) => Promise<void>;
+  convertSubtaskToTask: (taskId: string, input: ConvertSubtaskToTaskInput) => Promise<void>;
 }
 
 function reindex<T extends { position: number }>(items: T[]): T[] {
@@ -66,19 +80,22 @@ function clampIndex(index: number, length: number): number {
   return Math.max(0, Math.min(index, length));
 }
 
-function isApiUnavailableError(err: unknown): boolean {
-  if (err instanceof ApiError) {
-    return err.status === undefined || err.status === 0 || err.status >= 500;
+function resolveTaskAssignee(
+  task: Task,
+  membersById: Map<string, string>,
+  previousTask?: Task,
+): Task {
+  if (!task.assigneeId) {
+    return task.assignee && previousTask?.assigneeId ? { ...task, assignee: null } : task;
   }
-  return true;
-}
-
-function resolveTaskAssignee(task: Task, membersById: Map<string, string>): Task {
-  if (!task.assigneeId) return task;
   const username = membersById.get(task.assigneeId);
-  return username && username !== task.assignee
-    ? { ...task, assignee: username }
-    : task;
+  if (username) {
+    return username !== task.assignee ? { ...task, assignee: username } : task;
+  }
+  if (!task.assignee && previousTask?.assigneeId === task.assigneeId && previousTask.assignee) {
+    return { ...task, assignee: previousTask.assignee };
+  }
+  return task;
 }
 
 function normalizeLoadedColumns(
@@ -148,7 +165,7 @@ async function syncSubtasksWithApi(
       if (item.completed) {
         await subtaskService.updateSubtaskCompletion(createdId, true);
       }
-      synced.push({ ...item, id: createdId, position: index });
+      synced.push({ ...item, id: createdId, taskId, position: index });
       continue;
     }
 
@@ -158,12 +175,11 @@ async function syncSubtasksWithApi(
     if (existing.completed !== item.completed) {
       await subtaskService.updateSubtaskCompletion(item.id, item.completed);
     }
-    synced.push({ ...item, position: index });
+    synced.push({ ...item, taskId, position: index });
   }
 
   return synced;
 }
-
 
 const BoardContext = createContext<BoardContextValue | undefined>(undefined);
 
@@ -205,6 +221,8 @@ export function BoardProvider({
 
   const dataSourceRef = useRef<DataSource | null>(dataSource);
   dataSourceRef.current = dataSource;
+
+  const clearError = useCallback(() => setError(null), []);
 
   const board = useMemo<Board | null>(
     () => (boardMeta ? { ...boardMeta, columns } : null),
@@ -263,12 +281,10 @@ export function BoardProvider({
         setDataSource('mock');
         setError(null);
       } else {
-        const message =
-          err instanceof Error ? err.message : 'Erro ao carregar quadro.';
         setBoardMeta(null);
         setColumns([]);
         setDataSource('api');
-        setError(message);
+        setError(getErrorMessage(err, 'Erro ao carregar quadro.'));
       }
     } finally {
       setLoading(false);
@@ -308,9 +324,7 @@ export function BoardProvider({
 
       setColumns((prev) => reindex([...prev, newCol]));
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao criar coluna.';
-      setError(message);
+      setError(getErrorMessage(err, 'Erro ao criar coluna.'));
       throw err;
     }
   }, []);
@@ -325,9 +339,7 @@ export function BoardProvider({
         prev.map((col) => (col.id === id ? { ...col, name } : col)),
       );
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao renomear coluna.';
-      setError(message);
+      setError(getErrorMessage(err, 'Erro ao renomear coluna.'));
       throw err;
     }
   }, []);
@@ -340,52 +352,67 @@ export function BoardProvider({
       }
       setColumns((prev) => reindex(prev.filter((col) => col.id !== id)));
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao arquivar coluna.';
-      setError(message);
+      setError(getErrorMessage(err, 'Erro ao arquivar coluna.'));
       throw err;
     }
   }, []);
 
-  const moveColumnFn = useCallback(async (id: string, newPosition: number) => {
+  const deleteColumnFn = useCallback(async (id: string) => {
     setError(null);
-    const targetCol = columnsRef.current.find((c) => c.id === id);
-    const boardId = targetCol?.boardId || boardMetaRef.current?.id;
-
     try {
       if (dataSourceRef.current !== 'mock') {
-        await columnService.moveColumn(id, newPosition, boardId);
+        await columnService.deleteColumn(id);
       }
-
-      setColumns((prev) => {
-        const idx = prev.findIndex((c) => c.id === id);
-        if (idx === -1) return prev;
-
-        const updated = [...prev];
-        const [moved] = updated.splice(idx, 1);
-        const clamped = clampIndex(newPosition, updated.length);
-        updated.splice(clamped, 0, moved);
-        return reindex(updated);
-      });
+      setColumns((prev) => reindex(prev.filter((col) => col.id !== id)));
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao mover coluna.';
-      setError(message);
+      setError(getErrorMessage(err, 'Erro ao excluir coluna.'));
       throw err;
     }
   }, []);
 
+  const moveColumnFn = useCallback(
+    async (id: string, newPosition: number) => {
+      setError(null);
+      const previousColumns = columnsRef.current;
+      const idx = previousColumns.findIndex((c) => c.id === id);
+      if (idx === -1) return;
+
+      const finalPosition = clampIndex(newPosition, Math.max(0, previousColumns.length - 1));
+      if (idx === finalPosition) return;
+
+      const targetCol = previousColumns[idx];
+      const boardId = targetCol.boardId || boardMetaRef.current?.id;
+
+      const updated = [...previousColumns];
+      const [moved] = updated.splice(idx, 1);
+      updated.splice(finalPosition, 0, moved);
+      setColumns(reindex(updated));
+
+      if (dataSourceRef.current === 'mock') return;
+
+      try {
+        await columnService.moveColumn(id, finalPosition, boardId);
+      } catch (err) {
+        setColumns(previousColumns);
+        setError(getErrorMessage(err, 'Erro ao mover coluna.'));
+        if (boardMetaRef.current?.id) {
+          void loadBoard(boardMetaRef.current.id);
+        }
+        throw err;
+      }
+    },
+    [loadBoard],
+  );
+
   const addTask = useCallback(
-    async (columnId: string, data: CreateTaskInput) => {
+    async (columnId: string, data: CreateTaskInput): Promise<Task> => {
       setError(null);
       const targetColumn = columnsRef.current.find((c) => c.id === columnId);
       const nextPosition = targetColumn ? targetColumn.tasks.length : 0;
 
       try {
-        let createdTask: Task;
-
         if (dataSourceRef.current === 'mock') {
-          createdTask = {
+          const createdTask: Task = {
             id: `mock-task-${crypto.randomUUID()}`,
             title: data.title,
             description: data.description,
@@ -398,42 +425,57 @@ export function BoardProvider({
             isArchived: false,
             checklist: data.checklist ?? [],
           };
-        } else {
-          const saved = await taskService.createTask(
-            {
-              ...data,
-              taskGroupId: data.taskGroupId || columnId,
-            },
-            nextPosition,
-          );
-          const syncedChecklist = data.checklist?.length
-            ? await syncSubtasksWithApi(saved.id, [], data.checklist)
-            : saved.checklist ?? [];
 
-          createdTask = resolveTaskAssignee(
-            {
-              ...saved,
-              checklist: syncedChecklist,
-            },
-            membersByIdRef.current,
+          setColumns((prev) =>
+            prev.map((col) =>
+              col.id === columnId ? { ...col, tasks: [...col.tasks, createdTask] } : col,
+            ),
+          );
+          return createdTask;
+        }
+
+        const saved = await taskService.createTask(
+          {
+            ...data,
+            taskGroupId: data.taskGroupId || columnId,
+          },
+          nextPosition,
+        );
+
+        let createdTask = resolveTaskAssignee(
+          {
+            ...saved,
+            columnId: saved.columnId || columnId,
+            position: saved.position ?? nextPosition,
+            checklist: saved.checklist ?? [],
+          },
+          membersByIdRef.current,
+        );
+
+        setColumns((prev) =>
+          prev.map((col) =>
+            col.id === columnId ? { ...col, tasks: [...col.tasks, createdTask] } : col,
+          ),
+        );
+
+        if (data.checklist?.length) {
+          const syncedChecklist = await syncSubtasksWithApi(saved.id, [], data.checklist);
+          createdTask = { ...createdTask, checklist: syncedChecklist };
+          setColumns((prev) =>
+            prev.map((col) =>
+              col.id === columnId
+                ? {
+                    ...col,
+                    tasks: col.tasks.map((t) => (t.id === createdTask.id ? createdTask : t)),
+                  }
+                : col,
+            ),
           );
         }
 
-        setColumns((prev) =>
-          prev.map((col) => {
-            if (col.id !== columnId) return col;
-            const newTask: Task = {
-              ...createdTask,
-              columnId,
-              position: createdTask.position ?? col.tasks.length,
-            };
-            return { ...col, tasks: [...col.tasks, newTask] };
-          }),
-        );
+        return createdTask;
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : 'Erro ao criar tarefa.';
-        setError(message);
+        setError(getErrorMessage(err, 'Erro ao criar tarefa.'));
         throw err;
       }
     },
@@ -441,17 +483,15 @@ export function BoardProvider({
   );
 
   const updateTaskFn = useCallback(
-    async (id: string, data: UpdateTaskInput) => {
+    async (id: string, data: UpdateTaskInput): Promise<Task> => {
       setError(null);
       const currentTask = columnsRef.current
         .flatMap((col) => col.tasks)
         .find((task) => task.id === id);
 
       try {
-        let updatedTask: Task;
-
         if (dataSourceRef.current === 'mock') {
-          updatedTask = {
+          const updatedTask: Task = {
             ...(currentTask ?? {
               id,
               columnId: '',
@@ -469,22 +509,26 @@ export function BoardProvider({
             dueDate: data.dueDate !== undefined ? data.dueDate : (currentTask?.dueDate ?? null),
             checklist: data.checklist ?? currentTask?.checklist ?? [],
           };
-        } else {
-          const saved = await taskService.updateTask(id, data);
-          const syncedChecklist =
-            data.checklist !== undefined
-              ? await syncSubtasksWithApi(id, currentTask?.checklist ?? [], data.checklist)
-              : (currentTask?.checklist ?? saved.checklist ?? []);
 
-          updatedTask = resolveTaskAssignee(
-            {
-              ...(currentTask ?? {}),
-              ...saved,
-              checklist: syncedChecklist,
-            },
-            membersByIdRef.current,
+          setColumns((prev) =>
+            prev.map((col) => ({
+              ...col,
+              tasks: col.tasks.map((t) => (t.id === id ? updatedTask : t)),
+            })),
           );
+          return updatedTask;
         }
+
+        const saved = await taskService.updateTask(id, data);
+        let updatedTask = resolveTaskAssignee(
+          {
+            ...(currentTask ?? {}),
+            ...saved,
+            checklist: currentTask?.checklist ?? saved.checklist ?? [],
+          },
+          membersByIdRef.current,
+          currentTask,
+        );
 
         setColumns((prev) =>
           prev.map((col) => ({
@@ -492,42 +536,246 @@ export function BoardProvider({
             tasks: col.tasks.map((t) => (t.id === id ? updatedTask : t)),
           })),
         );
+
+        if (data.checklist !== undefined) {
+          const syncedChecklist = await syncSubtasksWithApi(
+            id,
+            currentTask?.checklist ?? [],
+            data.checklist,
+          );
+          updatedTask = { ...updatedTask, checklist: syncedChecklist };
+          setColumns((prev) =>
+            prev.map((col) => ({
+              ...col,
+              tasks: col.tasks.map((t) => (t.id === id ? updatedTask : t)),
+            })),
+          );
+        }
+
+        return updatedTask;
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : 'Erro ao atualizar tarefa.';
-        setError(message);
+        setError(getErrorMessage(err, 'Erro ao atualizar tarefa.'));
         throw err;
       }
     },
     [],
   );
 
-  const saveTaskChecklist = useCallback(async (id: string, nextChecklist: SubTask[]) => {
-    setError(null);
+  const saveTaskChecklist = useCallback(
+    async (id: string, nextChecklist: SubTask[]): Promise<SubTask[]> => {
+      setError(null);
+      const currentTask = columnsRef.current
+        .flatMap((col) => col.tasks)
+        .find((task) => task.id === id);
+      const previousChecklist = currentTask?.checklist ?? [];
+
+      try {
+        const synced =
+          dataSourceRef.current === 'mock'
+            ? nextChecklist.map((item, idx) => ({ ...item, taskId: id, position: idx }))
+            : await syncSubtasksWithApi(id, previousChecklist, nextChecklist);
+
+        setColumns((prev) =>
+          prev.map((col) => ({
+            ...col,
+            tasks: col.tasks.map((t) => (t.id === id ? { ...t, checklist: synced } : t)),
+          })),
+        );
+        return synced;
+      } catch (err) {
+        setError(getErrorMessage(err, 'Erro ao atualizar subtarefas.'));
+        throw err;
+      }
+    },
+    [],
+  );
+
+  const loadTaskSubtasks = useCallback(async (taskId: string): Promise<SubTask[]> => {
     const currentTask = columnsRef.current
       .flatMap((col) => col.tasks)
-      .find((task) => task.id === id);
-    const previousChecklist = currentTask?.checklist ?? [];
+      .find((t) => t.id === taskId);
+
+    if (dataSourceRef.current === 'mock') {
+      return currentTask?.checklist ?? [];
+    }
 
     try {
-      const synced =
-        dataSourceRef.current === 'mock'
-          ? nextChecklist
-          : await syncSubtasksWithApi(id, previousChecklist, nextChecklist);
-
+      const items = await subtaskService.listSubtasks(taskId);
       setColumns((prev) =>
         prev.map((col) => ({
           ...col,
-          tasks: col.tasks.map((t) => (t.id === id ? { ...t, checklist: synced } : t)),
+          tasks: col.tasks.map((t) => (t.id === taskId ? { ...t, checklist: items } : t)),
         })),
       );
+      return items;
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao atualizar subtarefas.';
-      setError(message);
+      setError(getErrorMessage(err, 'Erro ao carregar subtarefas.'));
       throw err;
     }
   }, []);
+
+  const addSubtaskFn = useCallback(
+    async (taskId: string, description: string): Promise<SubTask> => {
+      setError(null);
+      const currentTask = columnsRef.current
+        .flatMap((col) => col.tasks)
+        .find((t) => t.id === taskId);
+      const position = currentTask?.checklist?.length ?? 0;
+
+      try {
+        const id =
+          dataSourceRef.current === 'mock'
+            ? `local-st-${crypto.randomUUID()}`
+            : await subtaskService.createSubtask({ taskId, description, position });
+
+        const created: SubTask = {
+          id,
+          taskId,
+          title: description,
+          completed: false,
+          position,
+        };
+
+        setColumns((prev) =>
+          prev.map((col) => ({
+            ...col,
+            tasks: col.tasks.map((t) =>
+              t.id === taskId ? { ...t, checklist: [...(t.checklist ?? []), created] } : t,
+            ),
+          })),
+        );
+        return created;
+      } catch (err) {
+        setError(getErrorMessage(err, 'Erro ao adicionar subtarefa.'));
+        throw err;
+      }
+    },
+    [],
+  );
+
+  const updateSubtaskDescriptionFn = useCallback(
+    async (taskId: string, subtaskId: string, description: string) => {
+      setError(null);
+      try {
+        if (dataSourceRef.current !== 'mock' && !subtaskId.startsWith('local-st-')) {
+          await subtaskService.updateSubtaskDescription(subtaskId, description);
+        }
+        setColumns((prev) =>
+          prev.map((col) => ({
+            ...col,
+            tasks: col.tasks.map((t) =>
+              t.id === taskId
+                ? {
+                    ...t,
+                    checklist: (t.checklist ?? []).map((item) =>
+                      item.id === subtaskId ? { ...item, title: description } : item,
+                    ),
+                  }
+                : t,
+            ),
+          })),
+        );
+      } catch (err) {
+        setError(getErrorMessage(err, 'Erro ao atualizar subtarefa.'));
+        throw err;
+      }
+    },
+    [],
+  );
+
+  const toggleSubtaskFn = useCallback(async (taskId: string, subtaskId: string) => {
+    setError(null);
+    const currentTask = columnsRef.current
+      .flatMap((col) => col.tasks)
+      .find((t) => t.id === taskId);
+    const currentItem = currentTask?.checklist?.find((item) => item.id === subtaskId);
+    const optimisticCompleted = !(currentItem?.completed ?? false);
+
+    try {
+      let nextCompleted = optimisticCompleted;
+      if (dataSourceRef.current !== 'mock' && !subtaskId.startsWith('local-st-')) {
+        const result = await subtaskService.toggleSubtask(subtaskId);
+        nextCompleted = result.completed;
+      }
+      setColumns((prev) =>
+        prev.map((col) => ({
+          ...col,
+          tasks: col.tasks.map((t) =>
+            t.id === taskId
+              ? {
+                  ...t,
+                  checklist: (t.checklist ?? []).map((item) =>
+                    item.id === subtaskId ? { ...item, completed: nextCompleted } : item,
+                  ),
+                }
+              : t,
+          ),
+        })),
+      );
+    } catch (err) {
+      setError(getErrorMessage(err, 'Erro ao alternar subtarefa.'));
+      throw err;
+    }
+  }, []);
+
+  const deleteSubtaskFn = useCallback(async (taskId: string, subtaskId: string) => {
+    setError(null);
+    try {
+      if (dataSourceRef.current !== 'mock' && !subtaskId.startsWith('local-st-')) {
+        await subtaskService.deleteSubtask(subtaskId);
+      }
+      setColumns((prev) =>
+        prev.map((col) => ({
+          ...col,
+          tasks: col.tasks.map((t) =>
+            t.id === taskId
+              ? {
+                  ...t,
+                  checklist: (t.checklist ?? [])
+                    .filter((item) => item.id !== subtaskId)
+                    .map((item, idx) => ({ ...item, position: idx })),
+                }
+              : t,
+          ),
+        })),
+      );
+    } catch (err) {
+      setError(getErrorMessage(err, 'Erro ao excluir subtarefa.'));
+      throw err;
+    }
+  }, []);
+
+  const convertSubtaskToTaskFn = useCallback(
+    async (taskId: string, input: ConvertSubtaskToTaskInput) => {
+      setError(null);
+      try {
+        if (dataSourceRef.current === 'mock') {
+          setColumns((prev) =>
+            prev.map((col) => ({
+              ...col,
+              tasks: col.tasks.map((t) =>
+                t.id === taskId
+                  ? {
+                      ...t,
+                      checklist: (t.checklist ?? []).filter((s) => s.id !== input.subtaskId),
+                    }
+                  : t,
+              ),
+            })),
+          );
+          return;
+        }
+        await subtaskService.convertSubtaskToTask(input);
+        if (boardMetaRef.current?.id) {
+          await loadBoard(boardMetaRef.current.id);
+        }
+      } catch (err) {
+        setError(getErrorMessage(err, 'Erro ao converter subtarefa em tarefa.'));
+        throw err;
+      }
+    },
+    [loadBoard],
+  );
 
   const archiveTaskFn = useCallback(async (id: string) => {
     setError(null);
@@ -542,12 +790,28 @@ export function BoardProvider({
         })),
       );
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Erro ao arquivar tarefa.';
-      setError(message);
+      setError(getErrorMessage(err, 'Erro ao arquivar tarefa.'));
       throw err;
     }
   }, []);
+
+  const restoreTaskFn = useCallback(
+    async (id: string) => {
+      setError(null);
+      try {
+        if (dataSourceRef.current !== 'mock') {
+          await taskService.activateTask(id);
+          if (boardMetaRef.current?.id) {
+            await loadBoard(boardMetaRef.current.id);
+          }
+        }
+      } catch (err) {
+        setError(getErrorMessage(err, 'Erro ao restaurar tarefa.'));
+        throw err;
+      }
+    },
+    [loadBoard],
+  );
 
   const commitMove = useCallback(
     async (
@@ -615,10 +879,8 @@ export function BoardProvider({
           })),
         );
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : 'Erro ao mover tarefa.';
         setColumns(previousColumns);
-        setError(message);
+        setError(getErrorMessage(err, 'Erro ao mover tarefa.'));
         if (boardMetaRef.current?.id) {
           void loadBoard(boardMetaRef.current.id);
         }
@@ -651,17 +913,26 @@ export function BoardProvider({
       loading,
       error,
       dataSource,
+      clearError,
       loadBoard,
       addColumn,
       renameColumn,
       archiveColumn: archiveColumnFn,
+      deleteColumn: deleteColumnFn,
       moveColumn: moveColumnFn,
       addTask,
       updateTask: updateTaskFn,
       saveTaskChecklist,
       archiveTask: archiveTaskFn,
+      restoreTask: restoreTaskFn,
       moveTask,
       reorderTask,
+      loadTaskSubtasks,
+      addSubtask: addSubtaskFn,
+      updateSubtaskDescription: updateSubtaskDescriptionFn,
+      toggleSubtask: toggleSubtaskFn,
+      deleteSubtask: deleteSubtaskFn,
+      convertSubtaskToTask: convertSubtaskToTaskFn,
     }),
     [
       board,
@@ -669,17 +940,26 @@ export function BoardProvider({
       loading,
       error,
       dataSource,
+      clearError,
       loadBoard,
       addColumn,
       renameColumn,
       archiveColumnFn,
+      deleteColumnFn,
       moveColumnFn,
       addTask,
       updateTaskFn,
       saveTaskChecklist,
       archiveTaskFn,
+      restoreTaskFn,
       moveTask,
       reorderTask,
+      loadTaskSubtasks,
+      addSubtaskFn,
+      updateSubtaskDescriptionFn,
+      toggleSubtaskFn,
+      deleteSubtaskFn,
+      convertSubtaskToTaskFn,
     ],
   );
 

@@ -5,8 +5,7 @@ import type {
   UpdateColumnInput,
 } from '../types/board';
 
-
-interface RawColumnIdResponse {
+interface RawColumnResponse {
   id?: string;
   name?: string;
   boardId?: string;
@@ -15,9 +14,28 @@ interface RawColumnIdResponse {
   tasks?: Column['tasks'];
 }
 
+export async function listColumnsByBoard(boardId: string): Promise<Column[]> {
+  const response = await request<RawColumnResponse[]>(
+    `/api/v1/task-groups/board/${encodeURIComponent(boardId)}`,
+  );
+
+  if (!Array.isArray(response)) return [];
+
+  return response
+    .map((col, idx) => ({
+      id: String(col.id ?? ''),
+      name: col.name ?? '',
+      boardId: String(col.boardId ?? boardId),
+      position: col.position ?? idx,
+      isArchived: Boolean(col.isArchived ?? false),
+      tasks: Array.isArray(col.tasks) ? col.tasks : [],
+    }))
+    .sort((a, b) => a.position - b.position);
+}
+
 export async function createColumn(data: CreateColumnInput): Promise<Column> {
   const position = data.position ?? 0;
-  const response = await request<RawColumnIdResponse>('/api/v1/task-groups', {
+  const response = await request<RawColumnResponse>('/api/v1/task-groups', {
     method: 'POST',
     body: JSON.stringify({
       name: data.name,
@@ -40,7 +58,7 @@ export async function updateColumn(
   id: string,
   data: UpdateColumnInput,
 ): Promise<{ id: string }> {
-  const response = await request<RawColumnIdResponse>(
+  const response = await request<RawColumnResponse>(
     `/api/v1/task-groups/${encodeURIComponent(id)}/rename`,
     {
       method: 'PATCH',
@@ -62,7 +80,7 @@ export async function moveColumn(
     payload.boardId = boardId;
   }
 
-  const response = await request<RawColumnIdResponse>(
+  const response = await request<RawColumnResponse>(
     `/api/v1/task-groups/${encodeURIComponent(id)}/move`,
     {
       method: 'PATCH',
@@ -73,7 +91,7 @@ export async function moveColumn(
 }
 
 export async function archiveColumn(id: string): Promise<void> {
-  await request<RawColumnIdResponse | void>(
+  await request<RawColumnResponse | void>(
     `/api/v1/task-groups/${encodeURIComponent(id)}/archive`,
     {
       method: 'PATCH',
@@ -82,7 +100,7 @@ export async function archiveColumn(id: string): Promise<void> {
 }
 
 export async function deleteColumn(id: string): Promise<void> {
-  await request<RawColumnIdResponse | void>(
+  await request<RawColumnResponse | void>(
     `/api/v1/task-groups/${encodeURIComponent(id)}`,
     {
       method: 'DELETE',

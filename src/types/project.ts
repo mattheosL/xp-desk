@@ -1,5 +1,7 @@
 export type ProjectRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
 
+export type AssignableProjectRole = Exclude<ProjectRole, 'OWNER'>;
+
 export interface Project {
   id: string;
   name: string;
@@ -19,18 +21,25 @@ export interface ProjectBoard {
 }
 
 export interface ProjectMember {
+  id: string;
   userId: string;
   username: string;
   email: string;
   role: ProjectRole;
-  joinedAt: string;
+  joinedAt?: string;
 }
 
+export interface AddProjectMemberInput {
+  userId: string;
+  role: AssignableProjectRole;
+}
 
-export interface ProjectMember {
-  id: string;
-  username: string;
-  role: ProjectRole;
+export interface UpdateProjectMemberRoleInput {
+  role: AssignableProjectRole;
+}
+
+export interface TransferOwnershipInput {
+  newOwnerId: string;
 }
 
 export interface ProjectSummary {

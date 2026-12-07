@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getErrorMessage } from '../services/api';
 import { fetchProjectSummaries, restoreProject, type DataSource } from '../services/projectService';
 import type { ProjectSummary } from '../types/project';
 import { useAuth } from './useAuth';
@@ -13,18 +14,36 @@ export function useDashboard() {
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!user) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await fetchProjectSummaries(user.id, user.username, signal);
+        if (signal?.aborted) return;
+        setProjects(result.projects);
+        setSource(result.source);
+      } catch (err) {
+        if (signal?.aborted) return;
+        setError(getErrorMessage(err, 'Não foi possível carregar o painel.'));
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [user],
+  );
+
   useEffect(() => {
     if (!user) return;
     const controller = new AbortController();
-    setLoading(true);
-    fetchProjectSummaries(user.id, user.username, controller.signal).then((result) => {
-      if (controller.signal.aborted) return;
-      setProjects(result.projects);
-      setSource(result.source);
-      setLoading(false);
-    });
+    void load(controller.signal);
     return () => controller.abort();
-  }, [user]);
+  }, [user, load]);
+
+  const reload = useCallback(() => load(), [load]);
 
   const derived = useMemo(() => {
     const byRecent = (a: ProjectSummary, b: ProjectSummary) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
@@ -50,7 +69,6 @@ export function useDashboard() {
       setError(null);
       setRestoringId(projectId);
       try {
-       
         if (source === 'api') await restoreProject(projectId);
         setProjects((current) =>
           current.map((project) =>
@@ -59,8 +77,8 @@ export function useDashboard() {
               : project,
           ),
         );
-      } catch {
-        setError('Não foi possível restaurar o projeto. Tente novamente.');
+      } catch (err) {
+        setError(getErrorMessage(err, 'Não foi possível restaurar o projeto. Tente novamente.'));
       } finally {
         setRestoringId(null);
       }
@@ -68,5 +86,5 @@ export function useDashboard() {
     [source, user],
   );
 
-  return { user, loading, source, error, restoringId, restore, ...derived };
+  return { user, loading, source, error, restoringId, restore, reload, ...derived };
 }

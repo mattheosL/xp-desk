@@ -2,15 +2,14 @@ import type {
   AuthResponse,
   AuthUser,
   ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
   UpdateUserInput,
   UserSummary,
 } from '../types/user';
-import { request } from './api';
+import { ApiError, refreshSessionTokens, request } from './api';
 
-export async function loginUser(input: {
-  email: string;
-  password: string;
-}): Promise<AuthResponse> {
+export async function loginUser(input: LoginInput): Promise<AuthResponse> {
   const email = input.email.trim().replace(/^mailto:/i, '');
   const data = await request<AuthResponse>(
     '/api/v1/auth/login',
@@ -29,27 +28,36 @@ export async function logoutUser(
   accessToken?: string | null,
   refreshToken?: string | null,
 ): Promise<void> {
-  const headers: Record<string, string> = {};
+  const sendLogout = async (token: string, refresh?: string | null) => {
+    await request<void>(
+      '/api/v1/auth/logout',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: refresh ? JSON.stringify({ refreshToken: refresh }) : undefined,
+      },
+      false,
+    );
+  };
+
   if (accessToken) {
-    headers.Authorization = `Bearer ${accessToken}`;
+    try {
+      await sendLogout(accessToken, refreshToken);
+      return;
+    } catch (err) {
+      if (!(err instanceof ApiError && err.isUnauthorized && refreshToken)) {
+        throw err;
+      }
+    }
   }
 
-  await request<void>(
-    '/api/v1/auth/logout',
-    {
-      method: 'POST',
-      headers,
-      body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
-    },
-    !accessToken,
-  );
+  if (refreshToken) {
+    const renewed = await refreshSessionTokens(refreshToken);
+    await sendLogout(renewed.accessToken, renewed.refreshToken ?? refreshToken);
+  }
 }
 
-export async function createUser(input: {
-  username: string;
-  email: string;
-  password: string;
-}): Promise<{ id: string }> {
+export async function createUser(input: RegisterInput): Promise<{ id: string }> {
   const created = await request<{ id: string | number }>(
     '/api/v1/users',
     { method: 'POST', body: JSON.stringify(input) },
@@ -67,10 +75,32 @@ export function getCurrentUser(): Promise<UserSummary> {
   return request<UserSummary>('/api/v1/users/me');
 }
 
-export function searchUsers(query?: string): Promise<UserSummary[]> {
+export interface SearchUsersOptions {
+  page?: number;
+  size?: number;
+  signal?: AbortSignal;
+}
+
+export function searchUsers(
+  query?: string,
+  options: SearchUsersOptions = {},
+): Promise<UserSummary[]> {
+  const params = new URLSearchParams();
   const trimmed = query?.trim();
-  const suffix = trimmed ? `?query=${encodeURIComponent(trimmed)}` : '';
-  return request<UserSummary[]>(`/api/v1/users${suffix}`);
+  if (trimmed) {
+    params.set('query', trimmed);
+  }
+  if (options.page !== undefined) {
+    params.set('page', String(options.page));
+  }
+  if (options.size !== undefined) {
+    params.set('size', String(options.size));
+  }
+  const qs = params.toString();
+  return request<UserSummary[]>(
+    `/api/v1/users${qs ? `?${qs}` : ''}`,
+    { signal: options.signal },
+  );
 }
 
 export async function updateUser(input: UpdateUserInput): Promise<{ id: string }> {

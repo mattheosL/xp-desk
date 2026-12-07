@@ -7,9 +7,17 @@ export function useTasks() {
     columns,
     addTask,
     updateTask,
+    saveTaskChecklist,
     archiveTask,
+    restoreTask,
     moveTask,
     reorderTask,
+    loadTaskSubtasks,
+    addSubtask,
+    updateSubtaskDescription,
+    toggleSubtask,
+    deleteSubtask,
+    convertSubtaskToTask,
   } = useBoard();
 
   const getTasksByColumn = useCallback(
@@ -43,8 +51,16 @@ export function useTasks() {
     getTaskById,
     addTask,
     updateTask,
+    saveTaskChecklist,
     archiveTask,
+    restoreTask,
     moveTask,
     reorderTask,
+    loadTaskSubtasks,
+    addSubtask,
+    updateSubtaskDescription,
+    toggleSubtask,
+    deleteSubtask,
+    convertSubtaskToTask,
   };
 }

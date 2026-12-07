@@ -1,6 +1,7 @@
-import { request, apiRequest } from './api';
-
+import { MOCK_BOARD } from '../mocks/kanbanMock';
+import { apiRequest, isApiUnavailableError, request } from './api';
 import type {
+  AddProjectMemberInput,
   Project,
   ProjectBoard,
   ProjectColor,
@@ -15,65 +16,182 @@ function projectRequest<T>(path: string, options: RequestInit = {}): Promise<T> 
 
 const base = '/api/v1/projects';
 
-async function allPages<T>(path: string): Promise<T[]> {
+async function allPages<T>(path: string, signal?: AbortSignal): Promise<T[]> {
   const result: T[] = [];
   for (let page = 0; ; page++) {
     const separator = path.includes('?') ? '&' : '?';
-    const items = await projectRequest<T[]>(`${path}${separator}page=${page}&size=100`);
+    const items = await projectRequest<T[]>(`${path}${separator}page=${page}&size=100`, { signal });
     result.push(...items);
-    if (items.length < 100)
+    if (items.length < 100) {
       return result;
+    }
   }
 }
 
-export function listProjects() {
-  return allPages<Project>(base);
+export function listProjects(signal?: AbortSignal) {
+  return allPages<Project>(base, signal);
 }
 
-export async function getProjectById(id: string): Promise<Project> {
+export async function getProjectById(id: string, signal?: AbortSignal): Promise<Project> {
   const data = await projectRequest<Omit<Project, 'id'> & {
-    projectId: string;
-  }>(`${base}/${id}`);
-  return { ...data, id: data.projectId };
+    id?: string;
+    projectId?: string;
+  }>(`${base}/${encodeURIComponent(id)}`, { signal });
+  const resolvedId = data.projectId ?? data.id ?? id;
+  return {
+    ...data,
+    id: resolvedId,
+    role: normalizeRole(data.role),
+  };
 }
 
-export async function listArchivedProjects(): Promise<Project[]> {
+export async function listArchivedProjects(signal?: AbortSignal): Promise<Project[]> {
   const items = await allPages<{
     id: string;
     name: string;
     archivedAt: string;
-  }>(`${base}/archived`);
-  return Promise.all(items.map(async (item) => ({ ...await getProjectById(item.id), ...item })));
+  }>(`${base}/archived`, signal);
+
+  return Promise.all(
+    items.map(async (item) => {
+      try {
+        const detail = await getProjectById(item.id, signal);
+        return { ...detail, ...item };
+      } catch {
+        return {
+          id: item.id,
+          name: item.name,
+          ownerId: '',
+          createdAt: item.archivedAt,
+          archivedAt: item.archivedAt,
+        };
+      }
+    }),
+  );
 }
 
-export async function listBoards(id: string) {
+export async function listBoards(id: string, signal?: AbortSignal): Promise<ProjectBoard[]> {
   const data = await projectRequest<{
-    boards: ProjectBoard[];
-  }>(`/api/v1/boards/project/${id}`);
-  return data.boards;
+    boards?: ProjectBoard[];
+  } | ProjectBoard[]>(`/api/v1/boards/project/${encodeURIComponent(id)}`, { signal });
+
+  const items = Array.isArray(data) ? data : (data?.boards ?? []);
+  return items.map((board) => ({
+    id: String(board.id),
+    name: board.name,
+    colorHex: board.colorHex ?? '#ebecf0',
+    isArchived: Boolean(board.isArchived),
+  }));
 }
 
-export function listMembers(id: string) {
-  return allPages<ProjectMember>(`${base}/${id}/members`);
+export async function listMembers(id: string, signal?: AbortSignal): Promise<ProjectMember[]> {
+  const rawMembers = await allPages<unknown>(`${base}/${encodeURIComponent(id)}/members`, signal);
+  return rawMembers
+    .map((member) => normalizeMember(member, ''))
+    .filter((member): member is ProjectMember => member !== null);
 }
 
 export function createProject(name: string) {
-  return projectRequest<{
-    id: string;
-  }>(base, { method: 'POST', body: JSON.stringify({ name }) });
+  return projectRequest<{ id: string }>(base, {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  });
 }
 
 export function updateProject(id: string, name: string) {
-  return projectRequest(`${base}/${id}`, { method: 'PUT', body: JSON.stringify({ name }) });
+  return projectRequest<{ projectId?: string; id?: string }>(
+    `${base}/${encodeURIComponent(id)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ name }),
+    },
+  );
+}
+
+export function deleteProject(id: string) {
+  return projectRequest<{ id?: string }>(`${base}/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
 }
 
 export function archiveProject(id: string) {
-  return projectRequest(`${base}/${id}/archive`, { method: 'PATCH' });
+  return projectRequest<{ id?: string; archivedAt?: string }>(
+    `${base}/${encodeURIComponent(id)}/archive`,
+    { method: 'PATCH' },
+  );
 }
 
+export function restoreProject(projectId: string): Promise<unknown> {
+  return projectRequest(`${base}/${encodeURIComponent(projectId)}/restore`, {
+    method: 'PATCH',
+  });
+}
 
-export function canEdit(project: Project, userId?: string) {
-  return project.ownerId === userId || project.role === 'OWNER' || project.role === 'ADMIN';
+export function addMember(
+  projectId: string,
+  input: AddProjectMemberInput,
+): Promise<{ projectId: string; userId: string }> {
+  return projectRequest<{ projectId: string; userId: string }>(
+    `${base}/${encodeURIComponent(projectId)}/members`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        userId: input.userId,
+        role: input.role,
+      }),
+    },
+  );
+}
+
+export function updateMemberRole(
+  projectId: string,
+  userId: string,
+  role: ProjectRole,
+): Promise<{ projectId: string; userId: string }> {
+  return projectRequest<{ projectId: string; userId: string }>(
+    `${base}/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    },
+  );
+}
+
+export function removeMember(
+  projectId: string,
+  userId: string,
+): Promise<{ projectId: string; userId: string }> {
+  return projectRequest<{ projectId: string; userId: string }>(
+    `${base}/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
+export function transferOwnership(
+  projectId: string,
+  newOwnerId: string,
+): Promise<{ projectId: string; newOwnerId: string }> {
+  return projectRequest<{ projectId: string; newOwnerId: string }>(
+    `${base}/${encodeURIComponent(projectId)}/transfer`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ newOwnerId }),
+    },
+  );
+}
+
+export function canEdit(project: Pick<Project, 'ownerId' | 'role'>, userId?: string): boolean {
+  return (
+    Boolean(userId && project.ownerId === userId) ||
+    project.role === 'OWNER' ||
+    project.role === 'ADMIN'
+  );
+}
+
+export function isOwner(project: Pick<Project, 'ownerId' | 'role'>, userId?: string): boolean {
+  return Boolean(userId && project.ownerId === userId) || project.role === 'OWNER';
 }
 
 export type DataSource = 'api' | 'mock';
@@ -92,13 +210,14 @@ function daysAgo(days: number): string {
 function createMockMember(
   id: string,
   username: string,
-  role: ProjectRole
+  role: ProjectRole,
+  email = '',
 ): ProjectMember {
   return {
     id,
     userId: id,
     username,
-    email: '',
+    email: email || `${username.toLowerCase().replace(/\s+/g, '.')}@xpdesk.local`,
     joinedAt: new Date().toISOString(),
     role,
   };
@@ -106,22 +225,37 @@ function createMockMember(
 
 function mockTeam(
   currentUserId: string,
-  currentUsername: string
+  currentUsername: string,
 ): ProjectMember[] {
   return [
     createMockMember(currentUserId, currentUsername, 'OWNER'),
-    createMockMember('mock-ana', 'Ana Beatriz Lima', 'MEMBER'),
+    createMockMember('mock-ana', 'Ana Beatriz Lima', 'ADMIN'),
     createMockMember('mock-carlos', 'Carlos Eduardo Souza', 'MEMBER'),
-    createMockMember('mock-julia', 'Júlia Martins', 'MEMBER'),
+    createMockMember('mock-julia', 'Júlia Martins', 'VIEWER'),
   ];
+}
+
+const MOCK_PROJECT_IDS = new Set([
+  'site-institucional',
+  'app-entregas',
+  'planejamento-semestre',
+  'blog-equipe',
+  'pesquisa-usuarios',
+  'eventos-2026',
+  'campanha-matricula',
+  'prototipo-aplicativo',
+]);
+
+export function isMockProjectId(projectId: string): boolean {
+  return projectId.startsWith('mock-') || MOCK_PROJECT_IDS.has(projectId);
 }
 
 export function buildMockProjectSummaries(userId: string, username: string): ProjectSummary[] {
   const team = mockTeam(userId, username);
   const asMember = (owner: ProjectMember): ProjectMember[] => [
-  owner,
-  createMockMember(userId, username, 'MEMBER'),
-];
+    owner,
+    createMockMember(userId, username, 'MEMBER'),
+  ];
   const ana = team[1];
   const carlos = team[2];
 
@@ -137,6 +271,65 @@ export function buildMockProjectSummaries(userId: string, username: string): Pro
   ];
 }
 
+export function buildMockProjects(userId: string, username: string): {
+  active: Project[];
+  archived: Project[];
+} {
+  const summaries = buildMockProjectSummaries(userId, username);
+  const active: Project[] = [];
+  const archived: Project[] = [];
+
+  for (const summary of summaries) {
+    const owner = summary.members.find((m) => m.role === 'OWNER');
+    const project: Project = {
+      id: summary.id,
+      name: summary.name,
+      ownerId: owner?.userId ?? userId,
+      createdAt: summary.updatedAt,
+      role: summary.role,
+      archivedAt: summary.archivedAt ?? null,
+      boardCount: 1,
+      memberCount: summary.members.length,
+    };
+
+    if (summary.archived) {
+      archived.push(project);
+    } else {
+      active.push(project);
+    }
+  }
+
+  return { active, archived };
+}
+
+export function getMockProjectById(
+  projectId: string,
+  userId: string,
+  username: string,
+): Project | null {
+  const { active, archived } = buildMockProjects(userId, username);
+  return [...active, ...archived].find((p) => p.id === projectId) ?? null;
+}
+
+export function getMockProjectMembers(
+  projectId: string,
+  userId: string,
+  username: string,
+): ProjectMember[] {
+  const summary = buildMockProjectSummaries(userId, username).find((p) => p.id === projectId);
+  return summary?.members ?? mockTeam(userId, username);
+}
+
+export function getMockProjectBoards(): ProjectBoard[] {
+  return [
+    {
+      id: MOCK_BOARD.id,
+      name: MOCK_BOARD.name,
+      colorHex: MOCK_BOARD.colorHex,
+      isArchived: MOCK_BOARD.isArchived,
+    },
+  ];
+}
 
 type RawRecord = Record<string, unknown>;
 
@@ -176,7 +369,7 @@ function normalizeRole(value: unknown): ProjectRole | undefined {
   if (role === 'ADMIN' || role === 'ADMINISTRATOR') {
     return 'ADMIN';
   }
-  if (role === 'VIEWER' || role === 'VISUALIZADOR') {
+  if (role === 'VIEWER' || role === 'VISUALIZADOR' || role === 'VISITANTE') {
     return 'VIEWER';
   }
 
@@ -185,13 +378,13 @@ function normalizeRole(value: unknown): ProjectRole | undefined {
 
 function normalizeMember(
   raw: unknown,
-  ownerId: string
+  ownerId: string,
 ): ProjectMember | null {
   if (typeof raw === 'string') {
     return createMockMember(
       raw,
       raw,
-      raw === ownerId ? 'OWNER' : 'MEMBER'
+      raw === ownerId ? 'OWNER' : 'MEMBER',
     );
   }
 
@@ -199,27 +392,26 @@ function normalizeMember(
 
   const user = isRecord(raw.user) ? raw.user : raw;
 
-  const id = asString(raw.id ?? user.id ?? raw.userId);
+  const userId = asString(raw.userId ?? user.id ?? raw.id);
+  const id = asString(raw.id ?? userId);
 
-  if (!id) return null;
-
-  const userId = asString(raw.userId ?? user.id ?? id);
+  if (!id || !userId) return null;
 
   const username = asString(
-    user.username ?? user.name ?? user.email,
-    id
+    user.username ?? user.name ?? raw.username ?? user.email,
+    userId,
   );
 
   const email = asString(user.email ?? raw.email);
 
   const joinedAt = asString(
     raw.joinedAt ?? raw.createdAt ?? raw.addedAt,
-    daysAgo(0)
+    daysAgo(0),
   );
 
   const role =
     normalizeRole(raw.role) ??
-    (userId === ownerId || id === ownerId ? 'OWNER' : 'MEMBER');
+    (ownerId && (userId === ownerId || id === ownerId) ? 'OWNER' : 'MEMBER');
 
   return {
     id,
@@ -235,17 +427,25 @@ const COLORS: ProjectColor[] = ['blue', 'green', 'yellow'];
 
 function normalizeProject(raw: unknown, index: number, userId: string): ProjectSummary | null {
   if (!isRecord(raw)) return null;
-  const id = asString(raw.id);
+  const id = asString(raw.id ?? raw.projectId);
   if (!id) return null;
 
   const ownerId = asString(raw.ownerId ?? (isRecord(raw.owner) ? raw.owner.id : undefined));
   const status = asString(raw.status).toLowerCase();
-  const archived = raw.archived === true || status === 'archived' || status === 'arquivado';
+  const archived =
+    raw.archived === true ||
+    Boolean(raw.archivedAt) ||
+    status === 'archived' ||
+    status === 'arquivado';
+
   const role =
-  normalizeRole(raw.role) ??
-  (ownerId && ownerId === userId ? 'OWNER' : 'MEMBER');
+    normalizeRole(raw.role) ??
+    (ownerId && ownerId === userId ? 'OWNER' : 'MEMBER');
+
   const members = Array.isArray(raw.members)
-    ? raw.members.map((member) => normalizeMember(member, ownerId)).filter((m): m is ProjectMember => m !== null)
+    ? raw.members
+        .map((member) => normalizeMember(member, ownerId))
+        .filter((m): m is ProjectMember => m !== null)
     : [];
 
   return {
@@ -254,7 +454,7 @@ function normalizeProject(raw: unknown, index: number, userId: string): ProjectS
     description: asString(raw.description),
     role,
     archived,
-    updatedAt: asString(raw.updatedAt ?? raw.lastAccessedAt ?? raw.createdAt, new Date().toISOString()),
+    updatedAt: asString(raw.updatedAt ?? raw.lastAccessedAt ?? raw.createdAt ?? raw.archivedAt, new Date().toISOString()),
     archivedAt: archived ? asString(raw.archivedAt ?? raw.updatedAt) || undefined : undefined,
     color: archived ? 'gray' : COLORS[index % COLORS.length],
     members,
@@ -267,18 +467,80 @@ export async function fetchProjectSummaries(
   signal?: AbortSignal,
 ): Promise<ProjectSummaryResult> {
   try {
-    const payload = await apiRequest<unknown>('/projects', { signal });
-    const projects = unwrapList(payload)
+    const [activePayload, archivedPayload] = await Promise.all([
+      apiRequest<unknown>('/projects?page=0&size=100', { signal }),
+      apiRequest<unknown>('/projects/archived?page=0&size=100', { signal }).catch((err) => {
+        if (isApiUnavailableError(err)) throw err;
+        return [] as unknown[];
+      }),
+    ]);
+
+    const activeProjects = unwrapList(activePayload)
       .map((raw, index) => normalizeProject(raw, index, userId))
       .filter((project): project is ProjectSummary => project !== null);
-    return { projects, source: 'api' };
-  } catch {
-    return { projects: buildMockProjectSummaries(userId, username), source: 'mock' };
-  }
-}
 
-export function restoreProject(projectId: string): Promise<unknown> {
-  return projectRequest(`${base}/${encodeURIComponent(projectId)}/restore`, {
-    method: 'PATCH',
-  });
+    const archivedRaw = unwrapList(archivedPayload);
+    const archivedEnriched = await Promise.all(
+      archivedRaw.map(async (raw, index): Promise<ProjectSummary | null> => {
+        const baseSummary = normalizeProject(raw, index, userId);
+        if (!baseSummary) return null;
+        try {
+          const detail = await getProjectById(baseSummary.id, signal);
+          return {
+            ...baseSummary,
+            archived: true,
+            archivedAt: detail.archivedAt ?? baseSummary.archivedAt,
+            role: detail.role ?? (detail.ownerId === userId ? 'OWNER' : baseSummary.role),
+            color: 'gray' as const,
+          };
+        } catch {
+          return {
+            ...baseSummary,
+            archived: true,
+            color: 'gray' as const,
+          };
+        }
+      }),
+    );
+
+    const sortedActive = [...activeProjects].sort(
+      (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+    );
+
+    if (sortedActive.length > 0) {
+      const recentSubset = sortedActive.slice(0, 3);
+      await Promise.allSettled(
+        recentSubset.map(async (proj, idx) => {
+          const [detailResult, membersResult] = await Promise.allSettled([
+            getProjectById(proj.id, signal),
+            idx === 0 ? listMembers(proj.id, signal) : Promise.resolve<ProjectMember[]>([]),
+          ]);
+
+          if (detailResult.status === 'fulfilled' && detailResult.value.role) {
+            proj.role = detailResult.value.role;
+          }
+          if (idx === 0 && membersResult.status === 'fulfilled') {
+            proj.members = membersResult.value;
+          }
+        }),
+      );
+    }
+
+    const archivedProjects = archivedEnriched.filter(
+      (project): project is ProjectSummary => project !== null,
+    );
+
+    return {
+      projects: [...activeProjects, ...archivedProjects],
+      source: 'api',
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+    if (isApiUnavailableError(err)) {
+      return { projects: buildMockProjectSummaries(userId, username), source: 'mock' };
+    }
+    throw err;
+  }
 }

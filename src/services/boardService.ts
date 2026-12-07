@@ -131,6 +131,14 @@ export async function updateBoard(
   });
 }
 
+export async function archiveBoard(id: string): Promise<{ id: string }> {
+  const response = await request<{ id?: string }>(
+    `/api/v1/boards/${encodeURIComponent(id)}/archive`,
+    { method: 'PATCH' },
+  );
+  return { id: response?.id ?? id };
+}
+
 export function deleteBoard(id: string): Promise<void> {
   return request<void>(`/api/v1/boards/${encodeURIComponent(id)}`, {
     method: 'DELETE',

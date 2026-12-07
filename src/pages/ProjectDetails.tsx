@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { FiArrowLeft, FiFolder } from 'react-icons/fi';
-import { getProjectById, listBoards, listMembers } from '../services/projectService';
-import { createBoard } from '../services/boardService';
-import type { Project, ProjectBoard, ProjectMember } from '../types/project';
+import { useProjectDetails } from '../hooks/useProjectDetails';
+import type { ProjectBoard } from '../types/project';
 import type { AssigneeOption } from '../types/task';
 import { BoardProvider } from '../contexts/BoardContext';
 import { useBoard } from '../hooks/useBoard';
@@ -18,48 +17,25 @@ export function ProjectDetails() {
   const { projectId, boardId } = useParams();
   const [tab, setTab] = useState('Geral');
   const activeTab = boardId ? 'Quadros' : tab;
-  const [project, setProject] = useState<Project | null>(null);
-  const [boards, setBoards] = useState<ProjectBoard[]>([]);
-  const [members, setMembers] = useState<ProjectMember[]>([]);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const {
+    project,
+    boards,
+    members,
+    source,
+    loading,
+    error,
+    createBoard,
+  } = useProjectDetails(projectId);
 
   const [newBoardName, setNewBoardName] = useState('');
   const [creatingBoard, setCreatingBoard] = useState(false);
   const [boardError, setBoardError] = useState('');
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    setProject(null);
-    setBoards([]);
-    setMembers([]);
-    if (!projectId) {
-      setError('Projeto inválido.');
-      setLoading(false);
-      return;
-    }
-    Promise.all([getProjectById(projectId), listBoards(projectId), listMembers(projectId)]).then(([p, b, m]) => {
-      if (active) {
-        setProject(p);
-        setBoards(b);
-        setMembers(m);
-      }
-    }).catch(e => {
-      if (active)
-        setError(e instanceof Error ? e.message : 'Erro ao carregar projeto.');
-    }).finally(() => {
-      if (active)
-        setLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, [projectId]);
   const memberOptions: AssigneeOption[] = members
     .map(member => ({
       id: member.userId || member.id,
       username: member.username,
+      email: member.email,
+      role: member.role,
     }))
     .filter(member => Boolean(member.id && member.username));
 
@@ -76,16 +52,7 @@ export function ProjectDetails() {
     setBoardError('');
     setCreatingBoard(true);
     try {
-      const created = await createBoard({ name: cleanName, projectId });
-      setBoards(prev => [
-        ...prev,
-        {
-          id: created.id,
-          name: created.name,
-          colorHex: created.colorHex,
-          isArchived: created.isArchived,
-        },
-      ]);
+      await createBoard({ name: cleanName });
       setNewBoardName('');
     } catch (err) {
       setBoardError(err instanceof Error ? err.message : 'Erro ao criar quadro.');
@@ -119,6 +86,11 @@ export function ProjectDetails() {
       {error && <p className="projects-error" role="alert">
         {error}
       </p>}
+      {source === 'mock' && (
+        <p className="kanban-board-notice">
+          Modo demonstração: dados simulados, sem persistência na API.
+        </p>
+      )}
       {project && <section className="window xp-detail-window">
         <div className="title-bar"><div className="title-bar-text">Detalhes do Projeto</div></div>
         <div className="window-body">

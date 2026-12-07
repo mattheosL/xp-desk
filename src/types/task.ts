@@ -1,11 +1,32 @@
+import type { ProjectRole } from './project';
+
 export type TaskPriority = 'low' | 'medium' | 'high';
 export type ApiTaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export interface SubTask {
   id: string;
+  taskId?: string;
   title: string;
   completed: boolean;
   position?: number;
+  createdAt?: string;
+}
+
+/** Alias compatível com contratos em camelCase/PascalCase. */
+export type Subtask = SubTask;
+
+export interface CreateSubtaskInput {
+  taskId: string;
+  description: string;
+  position: number;
+}
+
+export interface ConvertSubtaskToTaskInput {
+  subtaskId: string;
+  title: string;
+  description: string;
+  priority: ApiTaskPriority;
+  dueDate?: string | null;
 }
 
 export interface Task {
@@ -27,6 +48,8 @@ export interface Task {
 export interface AssigneeOption {
   id: string;
   username: string;
+  email?: string;
+  role?: ProjectRole;
 }
 
 export interface TaskLocalFields {
