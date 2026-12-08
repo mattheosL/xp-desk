@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { FiArrowRight, FiFolder } from 'react-icons/fi';
 import { useAuth } from '../hooks/useAuth';
 import { useProjects } from '../hooks/useProjects';
@@ -23,7 +23,8 @@ export function Projects() {
   const { user } = useAuth();
   const { projects, archived, source, loading, error, reload } = useProjects();
 
-  const [filter, setFilter] = useState('all');
+  const [params, setParams] = useSearchParams();
+  const [filter, setFilter] = useState(params.get('filtro') === 'arquivados' ? 'archived' : 'all');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('recent');
 
@@ -33,6 +34,17 @@ export function Projects() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    if (params.get('novo') === '1') {
+      setEditor({ name: '' });
+      setParams({}, { replace: true });
+    }
+    if (params.get('filtro') === 'arquivados') {
+      setFilter('archived');
+      setParams({}, { replace: true });
+    }
+  }, [params, setParams]);
 
   const owned = projects.filter(project => project.ownerId === user?.id).length;
   const member = projects.length - owned;

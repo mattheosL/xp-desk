@@ -497,3 +497,10 @@ a.project-row__name:hover {
     justify-content: flex-start;
   }
 }
+
+/* Sprint 6: prevent content overflow on narrow screens */
+.dashboard, .dashboard .xp-panel, .dashboard .project-row__info { min-width: 0; overflow-wrap: anywhere; }
+.dashboard .status-bar, .dashboard .project-row, .dashboard .member-row { flex-wrap: wrap; }
+.dashboard .dash-grid > *, .dashboard .dash-stats > * { min-width: 0; }
+@media (max-width: 1000px) { .dashboard .dash-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .dashboard .dash-stats { grid-template-columns: minmax(0, 1fr); } .dashboard .dash-hero { flex-wrap: wrap; } }

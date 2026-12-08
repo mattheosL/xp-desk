@@ -178,13 +178,13 @@ export function Dashboard() {
               <span>+ Criar projeto</span>
             </Link>
 
-            <a
-              href="#arquivados"
+            <Link
+              to="/app/projetos?filtro=arquivados"
               className="quick-action"
             >
               <FolderIcon color="yellow" search />
               <span>Ver arquivados</span>
-            </a>
+            </Link>
 
             <Link
               to="/app/perfil"

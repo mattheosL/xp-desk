@@ -702,3 +702,12 @@ svg.project-symbol {
     min-width: 0;
   }
 }
+/* Sprint 6: layout and modal overflow */
+.projects-page, .projects-content, .projects-summary, .project-card { min-width: 0; overflow-wrap: anywhere; }
+.projects-page .projects-dialog { box-sizing: border-box; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.projects-page .dialog-actions, .projects-page .projects-status { flex-wrap: wrap; }
+.projects-page .projects-search input { min-width: 0; max-width: 100%; }
+.xp-project-details .archive-row { flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+.xp-project-details .kanban-board-controls input { min-width: 0; max-width: 100%; }
+@media (max-width: 1000px) { .projects-page .projects-columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .projects-page .projects-grid { grid-template-columns: minmax(0, 1fr); } .projects-page .projects-hero { flex-wrap: wrap; } .projects-page .projects-hero h1 { font-size: 28px !important; } .projects-page .projects-search { flex-wrap: wrap; } }

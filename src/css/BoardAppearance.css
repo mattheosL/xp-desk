@@ -1,0 +1,244 @@
+
+.board-appearance-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 10px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 15px;
+}
+
+.appearance-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.appearance-field label {
+  font-size: 15px;
+  font-weight: bold;
+  color: #17366b;
+}
+
+.appearance-field > input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+
+.appearance-field small {
+  font-size: 12px;
+  color: #596579;
+}
+
+/* Paleta de cores */
+
+.board-color-palette {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.board-appearance-form .board-color-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.board-color-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  border: 1px solid #9da9b8;
+  border-radius: 5px;
+  box-sizing: border-box;
+  transition: transform 150ms ease;
+}
+
+.board-color-option:hover .board-color-swatch {
+  transform: translateY(-2px);
+}
+
+.board-color-swatch.selected {
+  border: 3px solid #1765ce;
+  box-shadow: 0 0 0 2px #ffffff;
+  color: #1765ce;
+  text-shadow: 0 0 3px white;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+/* Cor personalizada */
+
+.board-custom-color {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.board-custom-color input[type="color"] {
+  width: 52px;
+  height: 38px;
+  padding: 3px;
+  cursor: pointer;
+}
+
+.board-custom-color strong {
+  color: #17366b;
+}
+
+.board-custom-color button {
+  min-height: 34px;
+  font-size: 13px;
+}
+
+/* Prévia do quadro */
+
+.board-appearance-preview {
+  padding: 14px;
+  border: 1px solid #9eafc3;
+  border-radius: 6px;
+  transition: background-color 200ms ease;
+}
+
+.appearance-preview-title {
+  display: inline-block;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  border-radius: 4px;
+  background: #f4f6fb;
+  color: #17366b;
+  font-size: 16px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.appearance-preview-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.appearance-preview-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 7px;
+  min-height: 125px;
+  border: 1px solid #a5b1c0;
+  border-radius: 4px;
+  background: #ece9d8;
+}
+
+.appearance-preview-heading {
+  padding: 7px;
+  background: linear-gradient(#4796ed, #0756cb);
+  color: white;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.appearance-preview-card {
+  padding: 9px;
+  border: 1px solid #b7c3d2;
+  border-radius: 3px;
+  background: #fffef5;
+  color: #17366b;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Botões */
+
+.appearance-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 15px;
+  border-top: 1px solid #b7b8ae;
+}
+
+.appearance-actions button {
+  min-height: 38px;
+  padding: 8px 18px;
+  font-size: 14px;
+}
+
+.appearance-actions button[type="submit"] {
+  background: linear-gradient(#f4f8ff, #c6dcf7);
+  border: 1px solid #3677c8;
+  color: #17366b;
+  font-weight: bold;
+}
+
+.appearance-actions button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.appearance-error {
+  padding: 12px;
+  border: 1px solid #d9a3a3;
+  border-radius: 4px;
+  background: #fff0f0;
+  color: #a52b2b;
+}
+
+/* Fundo do quadro */
+
+.kanban-board .kanban-board-columns {
+  transition: background-color 200ms ease;
+}
+
+.kanban-board .kanban-board-empty {
+  align-self: flex-start;
+  padding: 12px;
+  border-radius: 4px;
+  background: #fffef5;
+  color: #17366b;
+}
+
+/* Responsividade */
+
+@media (max-width: 600px) {
+  .board-appearance-form {
+    padding: 4px;
+    gap: 16px;
+  }
+
+  .board-color-palette {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .board-color-swatch {
+    height: 36px;
+  }
+
+  .appearance-preview-columns {
+    grid-template-columns: repeat(3, minmax(100px, 1fr));
+    overflow-x: auto;
+  }
+
+  .appearance-actions button {
+    flex: 1;
+  }
+}
