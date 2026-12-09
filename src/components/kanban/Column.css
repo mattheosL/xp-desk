@@ -1,6 +1,14 @@
-.xp-column {
-  width: 295px;
+.kanban-column-slot {
+  flex: 0 0 295px;
   min-width: 295px;
+  box-sizing: border-box;
+}
+
+
+.xp-column {
+  box-sizing: border-box; 
+  width: 100%;
+  min-width: 0;
   min-height: 440px;
   max-height: 100%;
   display: flex;
@@ -52,6 +60,8 @@
 
 /* Cabeçalho da coluna igual à Imagem 1 */
 .xp-column__header {
+  box-sizing: border-box;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -60,41 +70,81 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
+.xp-column__header .xp-column__plus-btn {
+  flex-shrink: 0;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.xp-column__header .xp-column__plus-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.45);
+  border: none;
+  box-shadow: none;
+}
+
+.xp-column__header .xp-column__plus-btn:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 1px;
+}
+
 .xp-column__title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 16px;
+  cursor: pointer;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.xp-column__actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
+.xp-column__title:hover {
+  text-decoration: underline;
 }
 
 .xp-column__plus-btn {
-  width: 26px;
-  height: 26px;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
   padding: 0;
+  margin: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid transparent;
+  border: none;
   border-radius: 4px;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1;
+  color: inherit;
   cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease;
 }
 
-.xp-column__plus-btn:hover {
-  background: rgba(255, 255, 255, 0.55);
-  border-color: rgba(16, 42, 92, 0.25);
+.xp-column__plus-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.xp-column__plus-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.xp-column__plus-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .xp-column__more-btn {
@@ -168,15 +218,20 @@
 
 /* Corpo e cards dentro da coluna */
 .xp-column__body {
+  box-sizing: border-box;
+  width: 100%;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
+  overflow-x: hidden;
   flex: 1;
 }
 
 .xp-column__cards {
+  box-sizing: border-box;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -184,7 +239,9 @@
 
 /* Estiliza o TaskCard dentro da coluna para parecer os cards brancos XP */
 .xp-column__cards .feature-card {
+  box-sizing: border-box;
   width: 100%;
+  max-width: 100%;
   text-align: left;
   padding: 12px 14px;
   background: linear-gradient(180deg, #ffffff 0%, #f5f5ee 100%);
@@ -222,6 +279,8 @@
 
 /* Formulário rápido de novo card */
 .xp-add-card-form {
+  box-sizing: border-box;
+  width: 100%;
   padding: 10px;
   background: #ffffff;
   border: 1px solid #8fa5c2;
