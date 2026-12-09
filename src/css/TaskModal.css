@@ -310,12 +310,44 @@
   touch-action: manipulation;
 }
 
+.kanban-board .xp-task-card {
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+/* Lugar de origem/destino enquanto o card é arrastado: espaço tracejado */
 .kanban-board .xp-task-card.is-dragging {
-  position: relative;
-  z-index: 10;
-  opacity: 0.85;
-  box-shadow: 0 8px 18px #10305a55;
+  border: 2px dashed #7299c9;
+  background: #e8eff8;
+  box-shadow: none;
+}
+
+.kanban-board .xp-task-card.is-dragging > * {
+  visibility: hidden;
+}
+
+/* Cópia que acompanha o ponteiro */
+.kanban-board .xp-task-card.is-overlay {
   cursor: grabbing;
+  border-color: #7299c9;
+  box-shadow: 0 12px 24px #10305a40, 0 2px 6px #10305a30;
+  transform: rotate(2deg) scale(1.02);
+  transform-origin: 50% 50%;
+}
+
+/* Coluna recebendo o card: destaque suave */
+.kanban-board .xp-column {
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanban-board .xp-task-card,
+  .kanban-board .xp-column {
+    transition: none;
+  }
+
+  .kanban-board .xp-task-card.is-overlay {
+    transform: none;
+  }
 }
 
 .kanban-board .xp-task-card:focus-visible {
@@ -371,4 +403,174 @@
 .xp-task-unassigned {
   color: #7a8796;
   font-size: 12px;
+}
+
+/* ---- Sprint 5/6: responsável, prioridade e prazo ------------------------- */
+
+/* Avatar com iniciais (cor fixa por pessoa) */
+.xp-member-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ffffffb0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #0003, inset 0 1px 2px #ffffff60;
+  color: #fff;
+  font-family: Tahoma, Arial, sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: 0 1px 1px #0005;
+  user-select: none;
+}
+
+.xp-member-avatar.is-empty {
+  width: 18px;
+  height: 18px;
+  border: 1px dashed #8a99ab;
+  background: #f2f4f7;
+  box-shadow: none;
+}
+
+/* Prioridade: ícone + borda lateral colorida no card */
+.xp-priority-icon {
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.xp-priority-text-high { color: #d1291c; }
+.xp-priority-text-medium { color: #d68a00; }
+.xp-priority-text-low { color: #23874f; }
+
+.kanban-board .xp-task-card--high { border-left: 4px solid #df2519; }
+.kanban-board .xp-task-card--medium { border-left: 4px solid #e99a12; }
+.kanban-board .xp-task-card--low { border-left: 4px solid #29975b; }
+
+/* Rodapé do card: prazo à esquerda, responsável à direita */
+.kanban-board .xp-task-footer {
+  gap: 8px;
+  min-width: 0;
+}
+
+.xp-task-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.xp-task-due.is-soon {
+  color: #8a5a00;
+}
+
+.kanban-board .xp-task-footer .xp-task-due.is-overdue,
+.kanban-board .xp-task-footer .xp-task-due.is-today {
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.kanban-board .xp-task-footer .xp-task-due.is-overdue {
+  border: 1px solid #e3a49e;
+  background: #fdecea;
+}
+
+.kanban-board .xp-task-footer .xp-task-due.is-today {
+  border: 1px solid #e8c37a;
+  background: #fff6df;
+}
+
+.kanban-board .xp-task-avatar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.kanban-board .xp-task-assignee {
+  max-width: 110px;
+}
+
+/* Detalhes: responsável com e-mail/papel e prazo relativo */
+.xp-task-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.xp-task-person > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.xp-task-person small {
+  color: #5b6b7d;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.xp-task-person small.is-warning {
+  color: #b0342a;
+}
+
+.xp-due-relative {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid #c3cfdd;
+  border-radius: 4px;
+  background: #f3f6fa;
+  color: #304963;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.xp-task-props .is-overdue .xp-due-relative {
+  border-color: #e3a49e;
+  background: #fdecea;
+  color: #b0342a;
+}
+
+.xp-task-props .is-today .xp-due-relative,
+.xp-task-props .is-soon .xp-due-relative {
+  border-color: #e8c37a;
+  background: #fff6df;
+  color: #8a5a00;
+}
+
+/* Aviso sobre limitação da API */
+.xp-task-api-note {
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid #e8c37a;
+  border-radius: 3px;
+  background: #fff8e5;
+  color: #6b4a00;
+  font-size: 11px;
+}
+
+/* Resoluções menores */
+@media (max-width: 900px) {
+  .xp-task-form-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .xp-task-form-row > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .xp-task-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .kanban-board .xp-task-assignee {
+    max-width: 70px;
+  }
+
+  .kanban-board .xp-task-footer {
+    flex-wrap: wrap;
+  }
 }
