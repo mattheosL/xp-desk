@@ -1,12 +1,18 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useMemo } from 'react';
 import type { SubTask } from '../../types/task';
-import { Button } from '../ui/Button';
+import { SubtaskForm } from './SubtaskForm';
+import { SubtaskItem, SUBTASK_TITLE_MAX } from './SubtaskItem';
+import '../../css/Checklist.css';
 
-export const CHECKLIST_ITEM_MAX = 100;
+export const CHECKLIST_ITEM_MAX = SUBTASK_TITLE_MAX;
 
 interface ChecklistProps {
   items: SubTask[];
-  onChange: (items: SubTask[]) => void;
+  onChange?: (items: SubTask[]) => void;
+  onAddItem?: (title: string) => Promise<void> | void;
+  onToggleItem?: (id: string) => Promise<void> | void;
+  onUpdateItemTitle?: (id: string, title: string) => Promise<void> | void;
+  onRemoveItem?: (id: string) => Promise<void> | void;
   readOnly?: boolean;
   disabled?: boolean;
 }
@@ -17,46 +23,81 @@ export function checklistProgress(items: SubTask[] = []) {
   return { done, total, percent: total ? Math.round((done / total) * 100) : 0 };
 }
 
-export function Checklist({ items, onChange, readOnly = false, disabled = false }: ChecklistProps) {
+export function Checklist({
+  items,
+  onChange,
+  onAddItem,
+  onToggleItem,
+  onUpdateItemTitle,
+  onRemoveItem,
+  readOnly = false,
+  disabled = false,
+}: ChecklistProps) {
   const baseId = useId();
-  const [draft, setDraft] = useState('');
-  const [error, setError] = useState('');
   const { done, total, percent } = checklistProgress(items);
 
-  function toggle(id: string) {
-    onChange(items.map((item) => (item.id === id ? { ...item, completed: !item.completed } : item)));
+  const existingTitles = useMemo(
+    () => items.map((item) => item.title),
+    [items],
+  );
+
+  async function handleToggle(id: string) {
+    if (onToggleItem) {
+      await onToggleItem(id);
+      return;
+    }
+    onChange?.(
+      items.map((item) =>
+        item.id === id ? { ...item, completed: !item.completed } : item,
+      ),
+    );
   }
 
-  function remove(id: string) {
-    onChange(items.filter((item) => item.id !== id));
+  async function handleEdit(id: string, newTitle: string) {
+    if (onUpdateItemTitle) {
+      await onUpdateItemTitle(id, newTitle);
+      return;
+    }
+    onChange?.(
+      items.map((item) =>
+        item.id === id ? { ...item, title: newTitle } : item,
+      ),
+    );
   }
 
-  function add(event?: FormEvent) {
-    event?.preventDefault();
-    const title = draft.trim();
+  async function handleRemove(id: string) {
+    if (onRemoveItem) {
+      await onRemoveItem(id);
+      return;
+    }
+    onChange?.(items.filter((item) => item.id !== id));
+  }
 
-    if (!title) {
-      setError('Digite o texto do item.');
+  async function handleAdd(title: string) {
+    if (onAddItem) {
+      await onAddItem(title);
       return;
     }
-    if (title.length > CHECKLIST_ITEM_MAX) {
-      setError(`O item pode ter no máximo ${CHECKLIST_ITEM_MAX} caracteres.`);
-      return;
-    }
-    if (items.some((item) => item.title.toLowerCase() === title.toLowerCase())) {
-      setError('Esse item já está na checklist.');
-      return;
-    }
-
-    onChange([...items, { id: `local-st-${crypto.randomUUID()}`, title, completed: false }]);
-    setDraft('');
-    setError('');
+    onChange?.([
+      ...items,
+      {
+        id: `local-st-${crypto.randomUUID()}`,
+        title,
+        completed: false,
+        position: items.length,
+      },
+    ]);
   }
 
   return (
     <fieldset className="xp-checklist" disabled={disabled}>
       <legend>
-        Checklist {total > 0 && <span className="xp-checklist-count">({done}/{total})</span>}
+        Checklist{' '}
+        {total > 0 && (
+          <span className="xp-checklist-count">
+            ({done}/{total})
+          </span>
+        )}
       </legend>
 
       {total > 0 && (
@@ -72,63 +113,32 @@ export function Checklist({ items, onChange, readOnly = false, disabled = false 
         </div>
       )}
 
-      {total === 0 && <p className="xp-checklist-empty">Nenhum item na checklist.</p>}
+      {total === 0 && (
+        <p className="xp-checklist-empty">Nenhum item na checklist.</p>
+      )}
 
       <ul className="xp-checklist-items">
-        {items.map((item, index) => {
-          const inputId = `${baseId}-item-${index}`;
-          return (
-            <li key={item.id} className={item.completed ? 'is-done' : undefined}>
-              <input
-                type="checkbox"
-                id={inputId}
-                checked={item.completed}
-                onChange={() => toggle(item.id)}
-              />
-              <label htmlFor={inputId}>{item.title}</label>
-
-              {!readOnly && (
-                <button
-                  type="button"
-                  className="xp-checklist-remove"
-                  onClick={() => remove(item.id)}
-                  aria-label={`Remover item ${item.title}`}
-                  title="Remover item"
-                >
-                  ×
-                </button>
-              )}
-            </li>
-          );
-        })}
+        {items.map((item, index) => (
+          <SubtaskItem
+            key={item.id}
+            item={item}
+            inputId={`${baseId}-item-${index}`}
+            readOnly={readOnly}
+            disabled={disabled}
+            existingTitles={existingTitles}
+            onToggle={handleToggle}
+            onEdit={handleEdit}
+            onRemove={handleRemove}
+          />
+        ))}
       </ul>
 
       {!readOnly && (
-       
-        <div className="xp-checklist-add">
-          <input
-            type="text"
-            value={draft}
-            maxLength={CHECKLIST_ITEM_MAX + 1}
-            placeholder="Novo item da checklist"
-            aria-label="Novo item da checklist"
-            aria-invalid={error ? true : undefined}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              if (error) setError('');
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') add(event);
-            }}
-          />
-          <Button onClick={() => add()}>Adicionar</Button>
-        </div>
-      )}
-
-      {error && (
-        <span className="xp-field-error" role="alert">
-          {error}
-        </span>
+        <SubtaskForm
+          disabled={disabled}
+          existingTitles={existingTitles}
+          onAdd={handleAdd}
+        />
       )}
     </fieldset>
   );
