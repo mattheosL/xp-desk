@@ -1,0 +1,107 @@
+/* Checklist e Subtarefas (Membro 3 - Samuel) */
+
+.xp-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px 10px;
+}
+
+.xp-checklist legend {
+  font-weight: 700;
+}
+
+.xp-checklist-count {
+  color: #4d6680;
+  font-weight: 400;
+}
+
+.xp-checklist-progress {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid #8fa6c2;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.xp-checklist-progress span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #4fc35d 0 8px, #2e9a3d 8px 10px);
+  transition: width 0.2s ease;
+}
+
+.xp-checklist-empty {
+  margin: 0;
+  color: #7a8796;
+}
+
+.xp-checklist-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xp-checklist-items li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.xp-checklist-items li label {
+  flex: 1;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.xp-checklist-items li.is-done label {
+  color: #6b7a89;
+  text-decoration: line-through;
+}
+
+.xp-checklist-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.xp-checklist-edit-btn,
+.xp-checklist-remove,
+.xp-checklist-save,
+.xp-checklist-cancel {
+  min-width: 22px;
+  min-height: 20px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.xp-checklist-edit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+}
+
+.xp-checklist-edit input {
+  flex: 1;
+  min-width: 140px;
+}
+
+.xp-checklist-add {
+  display: flex;
+  gap: 6px;
+}
+
+.xp-checklist-add input {
+  flex: 1;
+  min-width: 0;
+}
